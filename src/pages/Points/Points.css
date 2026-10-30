@@ -1,0 +1,18 @@
+.points-form { flex: 1 1 340px; }
+.points-queue { flex: 1.4 1 420px; }
+.points-balance { flex: 1 1 300px; }
+.points-history { flex: 2 1 520px; }
+
+.segmented { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line-input); border-radius: var(--radius); overflow: hidden; }
+.segmented button { height: 44px; border: 0; background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+
+.queue-item { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.queue-item__top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+.amount--plus { color: var(--accent-ink); font-weight: 600; }
+.amount--minus { color: var(--danger-ink); font-weight: 600; }
+
+.level-row { display: flex; justify-content: space-between; font-size: 14px; }
+.reward { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.reward__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
