@@ -1,0 +1,8 @@
+.kpi { display: flex; flex-direction: column; gap: 6px; }
+.kpi__value { font-size: 32px; font-weight: 600; line-height: 1.1; }
+
+.bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; height: 200px; padding-top: 8px; }
+.bars__col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bars__bar { width: 100%; max-width: 56px; background: var(--accent); border-radius: 6px 6px 0 0; }
+.bars__value { font-size: 12px; font-weight: 600; }
+.bars__day { font-size: 12px; color: var(--muted); }
