@@ -1,8 +1,16 @@
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { ROLE_LABELS } from '../config/navigation.js';
 
 export default function PageHeader({ title, subtitle, actions }) {
-  const { user, switchRole, demoRoles, logout } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // TODO: api('/auth/logout', { method: 'POST' }) — revokes the refresh token
+    logout();
+    navigate('/');
+  };
 
   return (
     <header className="page-header">
@@ -12,17 +20,6 @@ export default function PageHeader({ title, subtitle, actions }) {
       </div>
       <div className="page-header__right">
         {actions}
-
-        {/* Development only: remove once real login is in place. */}
-        <label className="field" style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <span>Demo role</span>
-          <select value={user.role} onChange={(e) => switchRole(e.target.value)}>
-            {demoRoles.map((r) => (
-              <option key={r} value={r}>{ROLE_LABELS[r]}</option>
-            ))}
-          </select>
-        </label>
-
         <div className="user-chip">
           <span className="avatar" aria-hidden="true">{user.initials}</span>
           <div className="user-chip__text">
@@ -30,7 +27,7 @@ export default function PageHeader({ title, subtitle, actions }) {
             <span>{ROLE_LABELS[user.role]}</span>
           </div>
         </div>
-        <button type="button" className="btn" onClick={logout}>Log out</button>
+        <button type="button" className="btn" onClick={handleLogout}>Log out</button>
       </div>
     </header>
   );

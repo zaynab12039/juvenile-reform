@@ -13,8 +13,22 @@ npm run dev        # http://localhost:5173
 ```
 
 Calls to `/api/...` are forwarded to `http://localhost:3000` (see `vite.config.js`).
-Until the login screen exists, a fake user is logged in. Use the **Demo role** selector in the
-header to see how the sidebar and screens change per role.
+
+### Demo accounts (synthetic, front-end only until the backend exists)
+
+Password for all: `Demo2026!` · two-step code (accounts marked MFA): `123456`
+
+| Role | Email | MFA |
+|------|-------|-----|
+| System administrator | admin@renova.demo | yes |
+| Supervisor | supervisor@renova.demo | yes |
+| Medical staff | medical@renova.demo | yes |
+| Educator | educator@renova.demo | no |
+| Workshop trainer | trainer@renova.demo | no |
+| Social worker | social@renova.demo | no |
+| Supervision staff | supervision@renova.demo | no |
+
+The sidebar only shows the screens allowed for the signed-in role (see `src/config/navigation.js`).
 
 ## Project structure
 
@@ -28,11 +42,19 @@ src/
 ├── components/             SHARED: Layout, Sidebar, PageHeader, RequireRole, StatusPill, ProgressBar, Icons
 ├── styles/global.css       SHARED: colours, buttons, cards, tables, form fields
 └── pages/
-    ├── Dashboard/          interface 1
-    ├── Residents/          interface 2
-    ├── Points/             interface 3
-    ├── Workshops/          interface 4
-    └── Medical/            interface 5
+    ├── Login/              sign-in + two-step verification (FR-01)
+    ├── Dashboard/          management indicators (FR-11)
+    ├── Residents/          list + profile (FR-02, FR-03)
+    ├── ResidentForm/       create / edit a resident record (FR-02)
+    ├── Education/          classes, attendance, results
+    ├── Workshops/          workshops, attendance, RFID (FR-08)
+    ├── Points/             points, approvals, rewards (FR-05, 06, 07)
+    ├── Incidents/          report and follow up incidents
+    ├── SocialFollowUp/     social worker's assigned cases
+    ├── Medical/            restricted medical record (FR-09)
+    ├── Reports/            PDF follow-up reports (FR-10)
+    ├── Admin/              staff accounts, roles, departments (FR-04)
+    └── AuditLog/           audit trail viewer (FR-12)
 ```
 
 Each page folder holds its components, its own `.css` and its `mockData.js`.

@@ -71,6 +71,7 @@ export default function ResidentProfile({ resident }) {
   const { user } = useAuth();
   const [tab, setTab] = useState('Overview');
   const canSeeMedical = user.role === ROLES.MEDICAL;
+  const canEdit = [ROLES.ADMIN, ROLES.SUPERVISOR].includes(user.role);
 
   return (
     <section className="card resident-profile" aria-label="Resident profile">
@@ -85,7 +86,7 @@ export default function ResidentProfile({ resident }) {
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn">Edit record</button>
+          {canEdit && <Link to={`/residents/${resident.id}/edit`} className="btn">Edit record</Link>}
           {/* TODO: call api(`/residents/${resident.id}/report`) and download the PDF */}
           <button type="button" className="btn btn--primary">Generate PDF report</button>
         </div>

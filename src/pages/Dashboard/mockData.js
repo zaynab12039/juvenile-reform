@@ -10,7 +10,7 @@ export const kpis = [
 export const actions = [
   { id: 1, title: 'Deduction request · −20 pts', meta: 'R-2026-014 · by educator K. Haddad · 2 h ago', to: '/points', cta: 'Review' },
   { id: 2, title: 'Deduction request · −10 pts', meta: 'R-2026-031 · by trainer N. Saidi · 5 h ago', to: '/points', cta: 'Review' },
-  { id: 3, title: 'Incident needs follow-up', meta: 'Carpentry workshop · reported yesterday', to: '/residents', cta: 'Open' },
+  { id: 3, title: 'Incident needs follow-up', meta: 'Carpentry workshop · reported yesterday', to: '/incidents', cta: 'Open' },
 ];
 
 export const attendanceByDay = [

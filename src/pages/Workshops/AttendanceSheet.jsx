@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import StatusPill from '../../components/StatusPill.jsx';
 import { attendance as initialRows } from './mockData.js';
 
@@ -79,7 +80,7 @@ export default function AttendanceSheet({ workshop }) {
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
-        <button type="button" className="btn">Report an incident</button>
+        <Link to="/incidents" className="btn">Report an incident</Link>
         <button type="button" className="btn btn--dark">Close session</button>
       </div>
     </section>
