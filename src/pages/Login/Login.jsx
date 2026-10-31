@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { DEMO_ACCOUNTS, DEMO_MFA_CODE, DEMO_PASSWORD, useAuth } from '../../auth/AuthContext.jsx';
-import { ROLE_LABELS } from '../../config/navigation.js';
+import { useAuth } from '../../auth/AuthContext.jsx';
 import './Login.css';
 
 function CredentialsForm({ onDone }) {
@@ -21,12 +20,7 @@ function CredentialsForm({ onDone }) {
     else onDone();
   };
 
-  const fill = (account) => {
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
-    setError('');
-  };
-
+  
   return (
     <>
       <div className="stack" style={{ gap: 6 }}>
@@ -43,18 +37,6 @@ function CredentialsForm({ onDone }) {
         {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
         <button type="submit" className="btn btn--primary">Sign in</button>
       </form>
-
-      <div className="demo-accounts">
-        <span className="small muted">Demo accounts (synthetic) · password {DEMO_PASSWORD}</span>
-        <div className="demo-accounts__list">
-          {DEMO_ACCOUNTS.map((a) => (
-            <button key={a.email} type="button" onClick={() => fill(a)}>
-              <strong>{ROLE_LABELS[a.role]}</strong>
-              <span className="muted">{a.email}{a.mfa ? ' · MFA' : ''}</span>
-            </button>
-          ))}
-        </div>
-      </div>
     </>
   );
 }
@@ -94,7 +76,6 @@ function MfaForm() {
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setError(''); }}
             autoFocus
           />
-          <span className="field__hint">Demo code: {DEMO_MFA_CODE}</span>
         </label>
         {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
         <button type="submit" className="btn btn--primary">Verify</button>
