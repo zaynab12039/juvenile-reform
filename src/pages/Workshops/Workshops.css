@@ -1,0 +1,18 @@
+.workshop-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; text-align: left;
+  border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); cursor: pointer;
+}
+.workshop-card:hover { border-color: var(--muted); }
+.workshop-card[aria-pressed='true'] { background: var(--accent-select); border-color: var(--accent-border); }
+
+.attendance { flex: 2 1 560px; }
+.skills { flex: 1 1 300px; }
+
+.reader-status { display: inline-flex; align-items: center; gap: 8px; }
+.reader-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+.check { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+
+.skill { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+.skill__top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
