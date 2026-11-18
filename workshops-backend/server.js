@@ -6,6 +6,7 @@ const cors = require('cors');
 const pool = require('./db');
 const workshopRoutes = require('./routes/workshops');
 const rfidRoutes = require('./routes/rfid');
+const residentRoutes = require('./routes/residents');
 
 const app = express();
 
@@ -49,6 +50,8 @@ app.get('/api/db-test', async (req, res) => {
 
 // Workshops routes
 app.use('/api/workshops', workshopRoutes);
+// Residents routes
+app.use('/api/residents', residentRoutes);
 
 // RFID routes
 app.use('/api/rfid', rfidRoutes);
