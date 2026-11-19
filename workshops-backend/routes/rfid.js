@@ -1,0 +1,325 @@
+
+const express = require('express');
+const router = express.Router();
+const pool = require('../db');
+
+// ==========================================
+// 1. REGISTER AN RFID CARD
+// POST /api/rfid/cards
+// ==========================================
+
+router.post('/cards', async (req, res) => {
+    try {
+        const { uid, resident_id } = req.body;
+
+        if (!uid || !resident_id) {
+            return res.status(400).json({
+                success: false,
+                message: 'UID and resident_id are required.'
+            });
+        }
+
+        const result = await pool.query(
+            `INSERT INTO rfid_cards (uid, resident_id)
+             VALUES ($1, $2)
+             RETURNING *`,
+            [uid.trim(), resident_id]
+        );
+
+        res.status(201).json({
+            success: true,
+            message: 'RFID card registered successfully.',
+            card: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error('Register card error:', error);
+
+        if (error.code === '23505') {
+            return res.status(409).json({
+                success: false,
+                message: 'This card or resident already has an assigned card.'
+            });
+        }
+
+        if (error.code === '23503') {
+            return res.status(400).json({
+                success: false,
+                message: 'The specified resident does not exist.'
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to register RFID card.'
+        });
+    }
+});
+
+
+// ==========================================
+// 2. GET ALL RFID CARDS
+// GET /api/rfid/cards
+// ==========================================
+
+router.get('/cards', async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT
+                c.id,
+                c.uid,
+                c.resident_id,
+                r.name AS resident_name,
+                r.file_number,
+                c.status,
+                c.created_at
+             FROM rfid_cards c
+             JOIN residents r ON c.resident_id = r.id
+             ORDER BY c.id DESC`
+        );
+
+        res.json({
+            success: true,
+            cards: result.rows
+        });
+
+    } catch (error) {
+        console.error('Get cards error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to retrieve RFID cards.'
+        });
+    }
+});
+
+
+// ==========================================
+// 3. UPDATE RFID CARD STATUS
+// PATCH /api/rfid/cards/:id/status
+// ==========================================
+
+router.patch('/cards/:id/status', async (req, res) => {
+    try {
+        const { status } = req.body;
+        const { id } = req.params;
+
+        if (!['ACTIVE', 'BLOCKED'].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Status must be ACTIVE or BLOCKED.'
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE rfid_cards
+             SET status = $1
+             WHERE id = $2
+             RETURNING *`,
+            [status, id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'RFID card not found.'
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Card status updated successfully.',
+            card: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error('Update card error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to update card status.'
+        });
+    }
+});
+
+
+// ==========================================
+// 4. RECEIVE RFID SCAN FROM ESP32
+// POST /api/rfid/scan
+// ==========================================
+
+router.post('/scan', async (req, res) => {
+    try {
+        const { uid, reader_code } = req.body;
+
+        if (
+            typeof uid !== 'string' ||
+            !uid.trim() ||
+            typeof reader_code !== 'string' ||
+            !reader_code.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'UID and reader_code are required.'
+            });
+        }
+
+        const cleanUID = uid.trim();
+        const cleanReaderCode = reader_code.trim();
+
+        // Find the RFID reader
+        const readerResult = await pool.query(
+            `SELECT id FROM iot_devices
+             WHERE reader_code = $1`,
+            [cleanReaderCode]
+        );
+
+        const reader = readerResult.rows[0];
+
+        // Find the RFID card
+        const cardResult = await pool.query(
+            `SELECT id, resident_id, status
+             FROM rfid_cards
+             WHERE uid = $1`,
+            [cleanUID]
+        );
+
+        const card = cardResult.rows[0];
+
+        // Determine the access decision
+        let accessResult = 'DENIED';
+        let reason = 'UNKNOWN_CARD';
+
+        if (!reader) {
+            reason = 'UNKNOWN_READER';
+        } else if (!card) {
+            reason = 'UNKNOWN_CARD';
+        } else if (card.status === 'BLOCKED') {
+            reason = 'CARD_BLOCKED';
+        } else if (card.status === 'ACTIVE') {
+            accessResult = 'GRANTED';
+            reason = 'AUTHORIZED';
+        }
+
+        // Mark a recognized reader as online
+        if (reader) {
+            await pool.query(
+                `UPDATE iot_devices
+                 SET status = 'ONLINE'
+                 WHERE id = $1`,
+                [reader.id]
+            );
+        }
+
+        // Save every scan, including denied attempts
+        const logResult = await pool.query(
+            `INSERT INTO access_logs (
+                uid,
+                reader_id,
+                reader_code,
+                card_id,
+                resident_id,
+                access_result,
+                reason
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            RETURNING *`,
+            [
+                cleanUID,
+                reader ? reader.id : null,
+                cleanReaderCode,
+                card ? card.id : null,
+                card ? card.resident_id : null,
+                accessResult,
+                reason
+            ]
+        );
+
+        res.json({
+            success: true,
+            access: accessResult,
+            reason: reason,
+            log: logResult.rows[0]
+        });
+
+    } catch (error) {
+        console.error('RFID scan error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to process RFID scan.'
+        });
+    }
+});
+
+
+// ==========================================
+// 5. GET RFID ACCESS HISTORY
+// GET /api/rfid/access-logs
+// ==========================================
+
+router.get('/access-logs', async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT
+                a.id,
+                a.uid,
+                a.reader_code,
+                a.access_result,
+                a.reason,
+                a.scanned_at,
+                r.name AS resident_name,
+                d.device_name
+             FROM access_logs a
+             LEFT JOIN residents r ON a.resident_id = r.id
+             LEFT JOIN iot_devices d ON a.reader_id = d.id
+             ORDER BY a.scanned_at DESC
+             LIMIT 100`
+        );
+
+        res.json({
+            success: true,
+            logs: result.rows
+        });
+
+    } catch (error) {
+        console.error('Get access logs error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to retrieve access logs.'
+        });
+    }
+});
+
+
+// ==========================================
+// 6. GET RESIDENTS FOR RFID CARD REGISTRATION
+// GET /api/rfid/residents
+// ==========================================
+
+router.get('/residents', async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT id, name, file_number
+             FROM residents
+             ORDER BY name ASC`
+        );
+
+        res.json({
+            success: true,
+            residents: result.rows
+        });
+
+    } catch (error) {
+        console.error('Get residents error:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to retrieve residents.'
+        });
+    }
+});
+
+
+module.exports = router;
