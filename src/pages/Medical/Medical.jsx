@@ -75,6 +75,8 @@ function RecordModal({ record, onClose, onSave }) {
   );
 }
 
+const localToday = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+
 function TreatmentModal({ onClose, onSave }) {
   const [form, setForm] = useState({ name: '', dose: '', schedule: '', until: '' });
   const [error, setError] = useState('');
@@ -84,6 +86,10 @@ function TreatmentModal({ onClose, onSave }) {
   const save = async () => {
     if (!form.name.trim()) {
       setError('Enter the treatment name.');
+      return;
+    }
+    if (form.until && form.until < localToday()) {
+      setError('The end date cannot be in the past.');
       return;
     }
     setBusy(true);
@@ -108,18 +114,18 @@ function TreatmentModal({ onClose, onSave }) {
       )}
     >
       <label className="field">Treatment
-        <input value={form.name} onChange={set('name')} placeholder="Paracetamol" maxLength={120} />
+        <input value={form.name} onChange={set('name')} placeholder="e.g. Paracetamol" maxLength={120} autoFocus />
       </label>
       <div className="two-cols">
         <label className="field">Dose
-          <input value={form.dose} onChange={set('dose')} placeholder="500 mg" maxLength={60} />
+          <input value={form.dose} onChange={set('dose')} placeholder="e.g. 500 mg" maxLength={60} />
         </label>
         <label className="field">Until
-          <input type="date" value={form.until} onChange={set('until')} />
+          <input type="date" value={form.until} min={localToday()} onChange={set('until')} />
         </label>
       </div>
       <label className="field">Schedule
-        <input value={form.schedule} onChange={set('schedule')} placeholder="If pain, max 3 per day" maxLength={200} />
+        <input value={form.schedule} onChange={set('schedule')} placeholder="e.g. If pain, max 3 per day" maxLength={200} />
       </label>
       {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
     </Modal>

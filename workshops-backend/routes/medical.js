@@ -210,6 +210,10 @@ router.post('/residents/:id/treatments', handle(async (req, res) => {
     const schedule = text(req.body?.schedule, 'Schedule', { max: 200 });
     const until = req.body?.until || null;
     if (until !== null && !isDate(until)) throw new BadRequest('End date must be in YYYY-MM-DD format.');
+    // A past end date would save a treatment that is hidden straight away (the list shows current ones).
+    if (until !== null && (await pool.query('SELECT $1::DATE < CURRENT_DATE AS past', [until])).rows[0].past) {
+        throw new BadRequest('The end date cannot be in the past.');
+    }
 
     const result = await pool.query(`
         INSERT INTO medical_treatments (resident_id, name_enc, dose_enc, schedule_enc, until, created_by)
