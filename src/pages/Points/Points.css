@@ -16,3 +16,5 @@
 .level-row { display: flex; justify-content: space-between; font-size: 14px; }
 .reward { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .reward__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.reward__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reward--form { grid-column: 1 / -1; }
