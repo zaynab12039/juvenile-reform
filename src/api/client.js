@@ -4,23 +4,40 @@
 // The refresh token lives in an httpOnly cookie set by the backend.
 
 let accessToken = null;
+let refreshing = null;
+let onSessionExpired = () => {};
 
 export function setAccessToken(token) {
   accessToken = token;
 }
 
-async function refresh() {
-  const res = await fetch('/api/auth/refresh', {
-    method: 'POST',
-    credentials: 'include'
-  });
+// AuthContext registers this to return to the sign-in screen when the session ends.
+export function setSessionExpiredHandler(handler) {
+  onSessionExpired = handler;
+}
 
-  if (!res.ok) return false;
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
 
-  const data = await res.json();
-  setAccessToken(data.accessToken);
-
-  return true;
+// Gets a new access token from the refresh cookie. Returns { accessToken, user } or null.
+// Concurrent callers share one request: the server rotates the cookie on every refresh.
+export function refreshSession() {
+  if (!refreshing) {
+    refreshing = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = await res.json();
+        setAccessToken(data.accessToken);
+        return data;
+      })
+      .catch(() => null)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
 }
 
 export async function api(path, {
@@ -40,13 +57,17 @@ export async function api(path, {
     body: body ? JSON.stringify(body) : undefined
   });
 
-  if (res.status === 401 && retry && (await refresh())) {
-    return api(path, { method, body, retry: false });
+  if (res.status === 401 && retry && accessToken) {
+    if (await refreshSession()) return api(path, { method, body, retry: false });
+    setAccessToken(null);
+    onSessionExpired();
   }
 
   if (!res.ok) {
-    const message = await res.text();
-    throw new Error(message || `Request failed (${res.status})`);
+    const text = await res.text();
+    let message = text;
+    try { message = JSON.parse(text).message || text; } catch { /* plain text */ }
+    throw new ApiError(res.status, message || `Request failed (${res.status})`);
   }
 
   return res.status === 204 ? null : res.json();

@@ -34,7 +34,10 @@ const PAGES = {
 };
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, restoring } = useAuth();
+
+  // Checking the refresh cookie after a reload: show nothing rather than flash the sign-in page.
+  if (restoring) return null;
 
   if (!user) {
     return (

@@ -6,9 +6,8 @@ export default function PageHeader({ title, subtitle, actions }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    // TODO: api('/auth/logout', { method: 'POST' }) — revokes the refresh token
-    logout();
+  const handleLogout = async () => {
+    await logout(); // revokes the refresh token on the server
     navigate('/');
   };
 

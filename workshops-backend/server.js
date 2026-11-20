@@ -3,16 +3,21 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const pool = require('./db');
 const workshopRoutes = require('./routes/workshops');
 const rfidRoutes = require('./routes/rfid');
 const residentRoutes = require('./routes/residents');
+const authRoutes = require('./routes/auth');
+const dashboardRoutes = require('./routes/dashboard');
+const medicalRoutes = require('./routes/medical');
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
 // Welcome route
 app.get('/', (req, res) => {
@@ -47,6 +52,11 @@ app.get('/api/db-test', async (req, res) => {
         });
     }
 });
+
+// Sign-in (JWT + authenticator app) and the supervisor dashboard
+app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/medical', medicalRoutes);
 
 // Workshops routes
 app.use('/api/workshops', workshopRoutes);

@@ -1,75 +1,77 @@
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
-import { ROLES } from '../config/navigation.js';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { api, refreshSession, setAccessToken, setSessionExpiredHandler } from '../api/client.js';
 
-// TEMPORARY front-end login with synthetic demo accounts, so the screens can be
-// shown before the Node.js backend exists. Later, replace the bodies of
-// `login`, `verifyMfa` and `logout` with calls to:
-//   POST /api/auth/login   POST /api/auth/mfa   POST /api/auth/logout
-// The real password check, lockout and audit logging happen on the server.
-
-export const DEMO_PASSWORD = 'Demo2026!';
-export const DEMO_MFA_CODE = '123456';
-const MAX_ATTEMPTS = 5;
-
-export const DEMO_ACCOUNTS = [
-  { email: 'admin@renova.demo', name: 'Admin R.', initials: 'AR', role: ROLES.ADMIN, mfa: true },
-  { email: 'supervisor@renova.demo', name: 'Salma M.', initials: 'SM', role: ROLES.SUPERVISOR, mfa: true },
-  { email: 'medical@renova.demo', name: 'Dr. L. Ferchichi', initials: 'LF', role: ROLES.MEDICAL, mfa: true },
-  { email: 'educator@renova.demo', name: 'K. Haddad', initials: 'KH', role: ROLES.EDUCATOR, mfa: false },
-  { email: 'trainer@renova.demo', name: 'Nour S.', initials: 'NS', role: ROLES.TRAINER, mfa: false },
-  { email: 'social@renova.demo', name: 'I. Gharbi', initials: 'IG', role: ROLES.SOCIAL_WORKER, mfa: false },
-  { email: 'supervision@renova.demo', name: 'F. Zitouni', initials: 'FZ', role: ROLES.SUPERVISION, mfa: false },
-];
+// Sign-in against the Node.js API (workshops-backend/routes/auth.js):
+//   1. POST /api/auth/login  email + password
+//   2. POST /api/auth/mfa    6-digit code from an authenticator app (first time: scan a QR code)
+// The access token stays in memory; a reload restores the session from the refresh cookie.
+// The password check, lockout and audit logging happen on the server.
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  // { email, mfaToken, setup, qr, secret } while the second step is pending.
   const [pendingMfa, setPendingMfa] = useState(null);
-  const attempts = useRef({});
+  const [restoring, setRestoring] = useState(true);
+
+  useEffect(() => {
+    setSessionExpiredHandler(() => setUser(null));
+    refreshSession().then((data) => {
+      if (data) setUser(data.user);
+      setRestoring(false);
+    });
+  }, []);
 
   const value = useMemo(() => ({
     user,
     pendingMfa,
+    restoring,
 
-    login(email, password) {
-      const key = email.trim().toLowerCase();
-      const tries = attempts.current[key] ?? 0;
-      if (tries >= MAX_ATTEMPTS) {
-        return { ok: false, message: 'This account is temporarily locked after too many failed attempts.' };
+    async login(email, password) {
+      try {
+        const data = await api('/auth/login', { method: 'POST', body: { email, password }, retry: false });
+        if (data.mfa) {
+          setPendingMfa({ email: email.trim().toLowerCase(), mfaToken: data.mfaToken, setup: data.mfa === 'setup', qr: data.qr, secret: data.secret });
+          return { ok: true, mfa: true };
+        }
+        setAccessToken(data.accessToken);
+        setUser(data.user);
+        return { ok: true, mfa: false };
+      } catch (error) {
+        return { ok: false, message: error.message };
       }
-      const account = DEMO_ACCOUNTS.find((a) => a.email === key);
-      if (!account || password !== DEMO_PASSWORD) {
-        attempts.current[key] = tries + 1;
-        // Same message whether the email exists or not.
-        return { ok: false, message: 'Incorrect email or password.' };
-      }
-      attempts.current[key] = 0;
-      if (account.mfa) {
-        setPendingMfa(account);
-        return { ok: true, mfa: true };
-      }
-      setUser(account);
-      return { ok: true, mfa: false };
     },
 
-    verifyMfa(code) {
+    async verifyMfa(code) {
       if (!pendingMfa) return { ok: false, message: 'Session expired. Sign in again.' };
-      if (code.trim() !== DEMO_MFA_CODE) return { ok: false, message: 'Invalid code. Check your authenticator app.' };
-      setUser(pendingMfa);
-      setPendingMfa(null);
-      return { ok: true };
+      try {
+        const data = await api('/auth/mfa', { method: 'POST', body: { mfaToken: pendingMfa.mfaToken, code: code.trim() }, retry: false });
+        setAccessToken(data.accessToken);
+        setUser(data.user);
+        setPendingMfa(null);
+        return { ok: true };
+      } catch (error) {
+        if (error.status === 401 && /expired/i.test(error.message)) setPendingMfa(null);
+        return { ok: false, message: error.message };
+      }
     },
 
     cancelMfa() {
       setPendingMfa(null);
     },
 
-    logout() {
+    async logout() {
+      try {
+        await api('/auth/logout', { method: 'POST', retry: false });
+      } catch {
+        // Signed out locally even if the server is unreachable.
+      }
+      setAccessToken(null);
       setUser(null);
       setPendingMfa(null);
     },
-  }), [user, pendingMfa]);
+  }), [user, pendingMfa, restoring]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

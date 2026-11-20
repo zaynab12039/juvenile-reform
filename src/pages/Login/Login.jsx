@@ -7,15 +7,17 @@ function CredentialsForm({ onDone }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password) {
       setError('Enter your email and password.');
       return;
     }
-    // TODO: api('/auth/login', { method: 'POST', body: { email, password } })
-    const result = login(email, password);
+    setBusy(true);
+    const result = await login(email, password);
+    setBusy(false);
     if (!result.ok) setError(result.message);
     else onDone();
   };
@@ -35,7 +37,7 @@ function CredentialsForm({ onDone }) {
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} />
         </label>
         {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
-        <button type="submit" className="btn btn--primary">Sign in</button>
+        <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
     </>
   );
@@ -45,26 +47,36 @@ function MfaForm() {
   const { verifyMfa, cancelMfa, pendingMfa } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(code.trim())) {
       setError('Enter the 6-digit code.');
       return;
     }
-    // TODO: api('/auth/mfa', { method: 'POST', body: { code } })
-    const result = verifyMfa(code);
+    setBusy(true);
+    const result = await verifyMfa(code);
+    setBusy(false);
     if (!result.ok) setError(result.message);
   };
 
   return (
     <>
       <div className="stack" style={{ gap: 6 }}>
-        <h2>Two-step verification</h2>
+        <h2>{pendingMfa.setup ? 'Set up two-step verification' : 'Two-step verification'}</h2>
         <span className="small muted">
-          Enter the 6-digit code from the authenticator app for {pendingMfa.email}.
+          {pendingMfa.setup
+            ? `Scan this code with an authenticator app (Google Authenticator, Microsoft Authenticator…) for ${pendingMfa.email}, then enter the 6-digit code it shows. You only do this once.`
+            : `Enter the 6-digit code from the authenticator app for ${pendingMfa.email}.`}
         </span>
       </div>
+      {pendingMfa.setup && (
+        <div className="stack" style={{ gap: 8, alignItems: 'center' }}>
+          <img src={pendingMfa.qr} width="180" height="180" alt="QR code to add this account to an authenticator app" />
+          <span className="small muted">Can't scan? Enter this key: <code className="mono">{pendingMfa.secret}</code></span>
+        </div>
+      )}
       <form onSubmit={submit} noValidate>
         <label className="field">Verification code
           <input
@@ -78,7 +90,7 @@ function MfaForm() {
           />
         </label>
         {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
-        <button type="submit" className="btn btn--primary">Verify</button>
+        <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Checking…' : 'Verify'}</button>
         <button type="button" className="btn" onClick={cancelMfa}>Back to sign in</button>
       </form>
     </>
