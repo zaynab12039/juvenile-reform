@@ -11,6 +11,7 @@ const residentRoutes = require('./routes/residents');
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const medicalRoutes = require('./routes/medical');
+const workshopActivityRoutes = require('./routes/workshopActivity');
 
 const app = express();
 
@@ -58,7 +59,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/medical', medicalRoutes);
 
-// Workshops routes
+// Workshops routes (sessions, attendance and skills first, then the workshops CRUD)
+app.use('/api/workshops', workshopActivityRoutes);
 app.use('/api/workshops', workshopRoutes);
 // Residents routes
 app.use('/api/residents', residentRoutes);

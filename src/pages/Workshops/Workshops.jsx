@@ -1,9 +1,8 @@
 
 import { useState, useEffect } from 'react';
 import PageHeader from '../../components/PageHeader.jsx';
-import ProgressBar from '../../components/ProgressBar.jsx';
 import AttendanceSheet from './AttendanceSheet.jsx';
-import { skills } from './mockData.js';
+import WorkshopSkills from './WorkshopSkills.jsx';
 import './Workshops.css';
 
 // Relative URL: the Vite dev server forwards /api to the backend (vite.config.js).
@@ -35,8 +34,6 @@ export default function Workshops() {
     room: '',
     reader_code: ''
   });
-
-  const groupSize = 8;
 
   // ==========================================
   // FETCH WORKSHOPS
@@ -510,49 +507,10 @@ export default function Workshops() {
             <AttendanceSheet
               key={selected.id}
               workshop={selected}
+              readerStatus={getWorkshopReader(selected.reader)?.status}
             />
 
-            <section className="card skills">
-
-              <h2 style={{ fontSize: 17 }}>
-                Skills in this workshop
-              </h2>
-
-              {skills.map(s => (
-                <div key={s.name} className="skill">
-
-                  <div className="skill__top">
-                    <span style={{ fontWeight: 500 }}>
-                      {s.name}
-                    </span>
-
-                    <span className="muted">
-                      {s.validated} / {groupSize} validated
-                    </span>
-                  </div>
-
-                  <ProgressBar
-                    value={s.validated}
-                    max={groupSize}
-                    label={`${s.name}: ${s.validated} of ${groupSize} validated`}
-                  />
-
-                </div>
-              ))}
-
-              <button type="button" className="btn">
-                Validate a skill
-              </button>
-
-              <p
-                className="muted"
-                style={{ margin: 0, fontSize: 12 }}
-              >
-                Points for workshop tasks are awarded from the
-                Points screen with a predefined rule.
-              </p>
-
-            </section>
+            <WorkshopSkills key={selected.id} workshop={selected} />
 
           </div>
         ) : (
