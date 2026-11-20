@@ -1,0 +1,124 @@
+
+/* RFID page */
+.rfid-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rfid-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.rfid-kpi {
+  position: relative;
+  gap: 8px;
+  min-height: 125px;
+}
+
+.rfid-kpi__label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.rfid-kpi__value {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.rfid-kpi__detail {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rfid-section {
+  min-width: 0;
+}
+
+.rfid-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+
+.rfid-form__action {
+  display: flex;
+  align-items: flex-end;
+}
+
+.rfid-form__action .btn {
+  width: 100%;
+}
+
+.rfid-card-uid {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rfid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rfid-message {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.rfid-message--error {
+  color: var(--danger-ink);
+  background: var(--danger-bg);
+  border: 1px solid #f2c7c1;
+}
+
+.rfid-message--success {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+
+.rfid-empty {
+  padding: 30px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rfid-loading {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.rfid-history-status {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rfid-history-status--granted {
+  color: var(--accent-ink);
+}
+
+.rfid-history-status--denied {
+  color: var(--danger-ink);
+}
+
+.rfid-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .rfid-content {
+    padding: 20px 16px 32px;
+  }
+
+  .rfid-kpi__value {
+    font-size: 26px;
+  }
+}

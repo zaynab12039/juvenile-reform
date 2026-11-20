@@ -36,6 +36,7 @@ export const NAV_ITEMS = [
   { key: 'incidents', path: '/incidents', label: 'Incidents', section: 'Follow-up', roles: [ADMIN, SUPERVISOR, EDUCATOR, TRAINER, SUPERVISION] },
   { key: 'social', path: '/social', label: 'Social follow-up', section: 'Follow-up', roles: [SUPERVISOR, SOCIAL_WORKER] },
   { key: 'medical', path: '/medical', label: 'Medical', section: 'Follow-up', roles: [MEDICAL] },
+  { key: 'rfid', path: '/rfid', label: 'RFID Access', section: 'Security', roles: [ADMIN, SUPERVISOR, SUPERVISION] },
   { key: 'reports', path: '/reports', label: 'Reports', section: 'Follow-up', roles: [ADMIN, SUPERVISOR, SOCIAL_WORKER] },
   { key: 'admin', path: '/admin', label: 'Staff and departments', section: 'Administration', roles: [ADMIN] },
   { key: 'audit', path: '/audit', label: 'Audit log', section: 'Administration', roles: [ADMIN, SUPERVISOR] },
