@@ -1,5 +1,7 @@
 
-const RFID_API_URL = 'http://localhost:5000/api/rfid';
+// Relative URL: the Vite dev server forwards /api to the backend (vite.config.js),
+// so this works on any machine and any backend port.
+const RFID_API_URL = '/api/rfid';
 
 // Reusable request function for the RFID backend
 async function rfidRequest(path, options = {}) {

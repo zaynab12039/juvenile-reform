@@ -6,7 +6,8 @@ import AttendanceSheet from './AttendanceSheet.jsx';
 import { skills } from './mockData.js';
 import './Workshops.css';
 
-const API_URL = 'http://localhost:5000/api/workshops';
+// Relative URL: the Vite dev server forwards /api to the backend (vite.config.js).
+const API_URL = '/api/workshops';
 const READERS_API_URL = `${API_URL}/readers`;
 
 export default function Workshops() {
