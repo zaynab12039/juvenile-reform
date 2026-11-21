@@ -113,8 +113,13 @@ router.post('/login', async (req, res) => {
         }
 
         // First sign-in: create a secret and show it as a QR code to scan once.
-        const secret = authenticator.generateSecret();
-        await pool.query('UPDATE users SET mfa_secret = $1 WHERE id = $2', [secret, user.id]);
+        // Until the first code is verified, every sign-in shows the SAME secret,
+        // so a QR code scanned earlier keeps working.
+        let secret = user.mfa_secret;
+        if (!secret) {
+            secret = authenticator.generateSecret();
+            await pool.query('UPDATE users SET mfa_secret = $1 WHERE id = $2', [secret, user.id]);
+        }
         const otpauth = authenticator.keyuri(user.email, ISSUER, secret);
         return res.json({
             mfa: 'setup',
