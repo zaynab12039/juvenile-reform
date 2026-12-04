@@ -41,7 +41,7 @@ jobs:
       TZ: Africa/Tunis
       # Throwaway values for this run only.
       JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
-      MEDICAL_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000001
+      MEDICAL_ENCRYPTION_KEY: "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"
       SEED_PASSWORD: Ci-demo-password-2026
     steps:
       - uses: actions/checkout@v4
