@@ -41,9 +41,11 @@ export default function Sidebar() {
         ))}
       </nav>
       {/* US-13: every staff member can raise an emergency alert from any page. */}
-      <button type="button" className="btn btn--alert sidebar__alert" onClick={() => setRaising(true)}>
-        Raise alert
-      </button>
+      {user.role !== 'GUARDIAN' ? (
+        <button type="button" className="btn btn--alert sidebar__alert" onClick={() => setRaising(true)}>
+          Raise alert
+        </button>
+      ) : <span style={{ marginTop: 'auto' }} />}
       <p className="sidebar__foot" style={{ marginTop: 0 }}>Synthetic demo data only</p>
       {/* Rendered on <body> so the dialog does not inherit the sidebar's colours. */}
       {sent && <p className="sidebar__foot" role="status" style={{ marginTop: 0, color: '#fff' }}>Alert sent to the infirmary and the supervisor.</p>}

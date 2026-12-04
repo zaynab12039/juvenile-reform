@@ -14,6 +14,7 @@ const medicalRoutes = require('./routes/medical');
 const workshopActivityRoutes = require('./routes/workshopActivity');
 const pointsRoutes = require('./routes/points');
 const alertRoutes = require('./routes/alerts');
+const familyRoutes = require('./routes/family');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -73,6 +74,9 @@ app.use('/api/rfid', rfidRoutes);
 
 // Emergency alerts: web, live stream, escalation and IoT devices
 app.use('/api/alerts', alertRoutes);
+
+// Family portal: access requests, verification, guardian summary and notifications
+app.use('/api/family', familyRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

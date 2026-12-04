@@ -192,8 +192,9 @@ router.get('/', requireRole(...WATCHERS), async (req, res) => {
     }
 });
 
-// Any signed-in staff member can raise an alert (US-13: the on-duty officer).
-router.post('/', async (req, res) => {
+// Any signed-in staff member can raise an alert (US-13: the on-duty officer). Not families.
+const STAFF = ['ADMIN', 'SUPERVISOR', 'MEDICAL', 'EDUCATOR', 'TRAINER', 'SOCIAL_WORKER', 'SUPERVISION'];
+router.post('/', requireRole(...STAFF), async (req, res) => {
     try {
         const type = oneOf(req.body?.type, TYPES, 'type');
         const severity = oneOf(req.body?.severity, SEVERITIES, 'severity');

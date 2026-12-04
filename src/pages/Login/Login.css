@@ -25,3 +25,6 @@
   background: var(--surface); cursor: pointer; font-size: 13px; display: flex; flex-direction: column; gap: 2px;
 }
 .demo-accounts__list button:hover { border-color: var(--accent-border); background: var(--accent-select); }
+
+.family-cta { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.login__card .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }

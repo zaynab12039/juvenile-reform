@@ -10,6 +10,7 @@ export const ROLES = {
   TRAINER: 'TRAINER',
   SOCIAL_WORKER: 'SOCIAL_WORKER',
   SUPERVISION: 'SUPERVISION',
+  GUARDIAN: 'GUARDIAN',
 };
 
 export const ROLE_LABELS = {
@@ -20,12 +21,14 @@ export const ROLE_LABELS = {
   TRAINER: 'Workshop trainer',
   SOCIAL_WORKER: 'Social worker',
   SUPERVISION: 'Supervision staff',
+  GUARDIAN: 'Family',
 };
 
-const { ADMIN, SUPERVISOR, MEDICAL, EDUCATOR, TRAINER, SOCIAL_WORKER, SUPERVISION } = ROLES;
+const { ADMIN, SUPERVISOR, MEDICAL, EDUCATOR, TRAINER, SOCIAL_WORKER, SUPERVISION, GUARDIAN } = ROLES;
 
 // `section` groups the sidebar. `hidden` routes exist but are not in the sidebar.
 export const NAV_ITEMS = [
+  { key: 'family', path: '/family', label: 'My child', section: 'Family', roles: [GUARDIAN] },
   { key: 'dashboard', path: '/dashboard', label: 'Dashboard', section: 'Overview', roles: [ADMIN, SUPERVISOR] },
   { key: 'residents', path: '/residents', label: 'Residents', section: 'Residents', roles: [ADMIN, SUPERVISOR, EDUCATOR, TRAINER, SOCIAL_WORKER, SUPERVISION] },
   { key: 'residentForm', path: '/residents/new', label: 'New resident', hidden: true, roles: [ADMIN, SUPERVISOR] },
@@ -40,6 +43,7 @@ export const NAV_ITEMS = [
   { key: 'rfid', path: '/rfid', label: 'RFID Access', section: 'Security', roles: [ADMIN, SUPERVISOR, SUPERVISION] },
   { key: 'reports', path: '/reports', label: 'Reports', section: 'Follow-up', roles: [ADMIN, SUPERVISOR, SOCIAL_WORKER] },
   { key: 'admin', path: '/admin', label: 'Staff and departments', section: 'Administration', roles: [ADMIN] },
+  { key: 'familyAccess', path: '/family-access', label: 'Family access', section: 'Administration', roles: [ADMIN, SUPERVISOR, SOCIAL_WORKER] },
   { key: 'audit', path: '/audit', label: 'Audit log', section: 'Administration', roles: [ADMIN, SUPERVISOR] },
 ];
 

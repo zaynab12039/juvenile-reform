@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import FamilyRequestForm from './FamilyRequestForm.jsx';
 import './Login.css';
 
-function CredentialsForm({ onDone }) {
+function CredentialsForm({ onDone, onFamily }) {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +28,7 @@ function CredentialsForm({ onDone }) {
     <>
       <div className="stack" style={{ gap: 6 }}>
         <h2>Sign in</h2>
-        <span className="small muted">Staff access only. Every sign-in is recorded.</span>
+        <span className="small muted">Staff and verified families. Every sign-in is recorded.</span>
       </div>
       <form onSubmit={submit} noValidate>
         <label className="field">Email
@@ -39,6 +40,11 @@ function CredentialsForm({ onDone }) {
         {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
         <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
+      <div className="family-cta">
+        <strong>Parent or legal guardian?</strong>
+        <span className="small muted">Ask for access to follow your child's progress. The center checks your documents first.</span>
+        <button type="button" className="btn" onClick={onFamily}>Request family access</button>
+      </div>
     </>
   );
 }
@@ -100,6 +106,7 @@ function MfaForm() {
 export default function Login() {
   const { pendingMfa } = useAuth();
   const [, refresh] = useState(0);
+  const [family, setFamily] = useState(false);
 
   return (
     <div className="login">
@@ -117,7 +124,9 @@ export default function Login() {
       </section>
       <main className="login__main">
         <div className="login__card">
-          {pendingMfa ? <MfaForm /> : <CredentialsForm onDone={() => refresh((n) => n + 1)} />}
+          {pendingMfa ? <MfaForm />
+            : family ? <FamilyRequestForm onBack={() => setFamily(false)} />
+            : <CredentialsForm onDone={() => refresh((n) => n + 1)} onFamily={() => setFamily(true)} />}
         </div>
       </main>
     </div>

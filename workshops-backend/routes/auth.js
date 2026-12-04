@@ -104,6 +104,19 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ message: 'Incorrect email or password.' });
         }
 
+        // Family accounts open only after the center has checked the documents (FR-18).
+        if (user.role === 'GUARDIAN') {
+            const links = await pool.query('SELECT status FROM guardian_links WHERE user_id = $1', [user.id]);
+            const statuses = links.rows.map((l) => l.status);
+            if (!statuses.includes('VERIFIED')) {
+                return res.status(403).json({
+                    message: statuses.includes('PENDING')
+                        ? 'Your family access is waiting for the center to check your documents.'
+                        : 'Your family access request was not accepted. Contact the center.'
+                });
+            }
+        }
+
         if (!user.mfa_required) {
             return res.json(await startSession(req, res, user));
         }
