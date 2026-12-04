@@ -12,6 +12,8 @@ const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboard');
 const medicalRoutes = require('./routes/medical');
 const workshopActivityRoutes = require('./routes/workshopActivity');
+const pointsRoutes = require('./routes/points');
+const { requireAuth } = require('./middleware/auth');
 
 const app = express();
 
@@ -67,6 +69,10 @@ app.use('/api/residents', residentRoutes);
 
 // RFID routes
 app.use('/api/rfid', rfidRoutes);
+
+// Points and rewards (rules, awards, deductions with approval, levels, catalogue).
+// Mounted last: any /api path not matched above needs a signed-in user.
+app.use('/api', requireAuth, pointsRoutes);
 
 // Start server
 const PORT = process.env.PORT || 5000;

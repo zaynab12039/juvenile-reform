@@ -32,6 +32,16 @@ async function seed() {
         ('HELPING_OTHERS',      'Helping others',      'AWARD', 10, 15, '{education_staff,workshop_trainer,supervision_staff,center_manager}'),
         ('RULE_BREAK',          'Rule not respected',  'DEDUCTION', 10, 20, '{education_staff,workshop_trainer,supervision_staff,center_manager}')
       ON CONFLICT (code) DO NOTHING`);
+    // Rewards catalogue, only if it is still empty.
+    await client.query(`
+      INSERT INTO rewards (name, description, cost_points, stock, created_by)
+      SELECT * FROM (VALUES
+        ('Extra phone call', 'One 10-minute call to family', 30, NULL::INTEGER, $1::INTEGER),
+        ('Movie night', 'Choose the film for Friday night', 50, 10, $1),
+        ('Sports kit', 'New football shirt', 120, 5, $1),
+        ('Extra visit hour', 'One more hour at the next family visit', 150, NULL, $1)
+      ) AS r(name, description, cost_points, stock, created_by)
+      WHERE NOT EXISTS (SELECT 1 FROM rewards)`, [users.SUPERVISOR]);
     const rules = Object.fromEntries(
       (await client.query('SELECT code, id FROM point_rules')).rows.map((r) => [r.code, r.id])
     );
