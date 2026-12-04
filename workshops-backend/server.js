@@ -18,6 +18,7 @@ const familyRoutes = require('./routes/family');
 const auditLogRoutes = require('./routes/auditLogs');
 const reportRoutes = require('./routes/reports');
 const staffRoutes = require('./routes/staff');
+const incidentRoutes = require('./routes/incidents');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -90,6 +91,9 @@ app.use('/api/reports', reportRoutes);
 // Departments and staff accounts (administrator and supervisor)
 app.use('/api/departments', staffRoutes.departments);
 app.use('/api/staff', staffRoutes.staff);
+
+// Incident reports with a review step, separate from points
+app.use('/api/incidents', incidentRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

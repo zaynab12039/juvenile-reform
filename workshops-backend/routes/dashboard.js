@@ -136,7 +136,7 @@ async function actions(db) {
             location: i.location,
             severity: i.severity,
             createdAt: i.created_at,
-            to: '/incidents',
+            to: `/incidents?id=${i.id}`,
             cta: 'Open'
         }))
     ];
