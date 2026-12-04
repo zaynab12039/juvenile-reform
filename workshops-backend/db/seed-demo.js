@@ -114,14 +114,21 @@ async function seed() {
           const present = (d + k + workshop) % 7 !== 0; // about 6 in 7 present
           // marked_at is built in SQL: converting the date in JavaScript shifts it by the time zone.
           await client.query(
-            `INSERT INTO attendance (session_id, resident_id, present, method, marked_at)
-             SELECT $1, $2, $3, $4, CASE WHEN $3 THEN s.session_date + TIME '09:05' END
+            // Closed sessions also get an exit time: most stay until 11:00, some leave earlier.
+            `INSERT INTO attendance (session_id, resident_id, present, method, marked_at, left_at, exit_method)
+             SELECT $1, $2, $3, $4::TEXT, CASE WHEN $3 THEN s.session_date + TIME '09:05' END,
+                    CASE WHEN $3 AND s.status = 'CLOSED' THEN s.session_date + TIME '11:00' - ($5 || ' minutes')::INTERVAL END,
+                    CASE WHEN $3 AND s.status = 'CLOSED' THEN (CASE WHEN $5::INTEGER = 0 THEN 'SESSION_END' ELSE $4::TEXT END) END
              FROM workshop_sessions s WHERE s.id = $1`,
-            [session.rows[0].id, resident, present, present ? (k % 2 ? 'MANUAL' : 'RFID') : null]
+            [session.rows[0].id, resident, present, present ? (k % 2 ? 'MANUAL' : 'RFID') : null,
+             String([0, 0, 25, 0, 50][(d + k) % 5])]
           );
         }
       }
     }
+
+    // Balances and levels = sum of the approved transactions (migration 014).
+    await client.query('SELECT points_recompute_balances()');
 
     await client.query('COMMIT');
     console.log('Demo data added.');

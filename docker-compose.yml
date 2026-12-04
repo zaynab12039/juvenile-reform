@@ -1,0 +1,58 @@
+# Whole platform on one machine: PostgreSQL, the API and the web app.
+#   1. cp .env.example .env       and fill in the secrets
+#   2. docker compose up -d --build
+#   3. docker compose exec api npm run db:setup     (first time only: demo accounts and data)
+#   4. open http://localhost:8080
+name: renova
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: juvenile_reform
+      POSTGRES_USER: renova
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      TZ: Africa/Tunis
+      PGTZ: Africa/Tunis
+    command: ["postgres", "-c", "timezone=Africa/Tunis"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U renova -d juvenile_reform"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Not published on the host: only the API reaches the database.
+
+  api:
+    build: ./workshops-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: juvenile_reform
+      DB_USER: renova
+      DB_PASSWORD: ${DB_PASSWORD}
+      PORT: 5000
+      TRUST_PROXY: 1
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      MEDICAL_ENCRYPTION_KEY: ${MEDICAL_ENCRYPTION_KEY:?Set MEDICAL_ENCRYPTION_KEY in .env}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      # The demo runs on http://localhost: allow the sign-in cookie without HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  db-data:

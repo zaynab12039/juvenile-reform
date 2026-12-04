@@ -1,0 +1,12 @@
+# Frontend image: only what Vite needs.
+node_modules
+**/node_modules
+dist
+workshops-backend
+dashboard-temp
+residents-temp
+workshops-temp
+.git
+.github
+.env
+.env.*

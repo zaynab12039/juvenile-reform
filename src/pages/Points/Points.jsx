@@ -449,7 +449,12 @@ export default function Points() {
                         {history.map((entry) => (
                           <tr key={entry.id}>
                             <td className="mono muted">{entry.date ?? '—'}</td>
-                            <td>{entry.rule}</td>
+                            <td>
+                              {entry.rule}
+                              {entry.reason && entry.reason !== entry.rule && entry.type !== 'ADJUSTMENT' && (
+                                <span className="small muted" style={{ display: 'block' }}>{entry.reason}</span>
+                              )}
+                            </td>
                             <td
                               className={
                                 entry.amount > 0 ? 'amount--plus' : 'amount--minus'

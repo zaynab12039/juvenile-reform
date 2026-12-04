@@ -458,7 +458,10 @@ function buildBalance(resident, levels) {
 // Serializes a transaction for the API.
 function serializeTransaction(row) {
   const amount = signedAmount(row);
-  const rule = row.ruleLabel || (row.type === "REDEMPTION" ? `Reward redeemed \xB7 ${row.rewardName || "reward"}` : row.type);
+  const adjustment = row.type === "ADJUSTMENT" && row.reason
+    ? row.reason.replace(/^\s*\[(DEBIT|DEDUCT|REMOVE)\]\s*/i, "")
+    : null;
+  const rule = row.ruleLabel || adjustment || (row.type === "REDEMPTION" ? `Reward redeemed \xB7 ${row.rewardName || "reward"}` : row.type);
   return {
     id: row.id,
     residentId: row.residentId,
@@ -1547,4 +1550,37 @@ router.use((error, req, res, next) => {
   console.error("Points route error:", error);
   return fail(res, 500, "INTERNAL_ERROR", "An unexpected error occurred.");
 });
+// Automatic workshop effort award, called when a session is closed (routes/workshopActivity.js),
+// inside the caller's database transaction. One award per attendance row: a repeat does nothing.
+// Returns the transaction id, or null if this attendance was already rewarded.
+async function recordAttendanceAward(client, input) {
+  const resident = await lockResident(client, input.residentId);
+  const role = normalizeRole(input.actor.role);
+  const inserted = await client.query(
+    `INSERT INTO point_transactions (
+            resident_id, rule_id, attendance_id, type, amount, reason, status,
+            created_by, created_by_role, decided_at
+         )
+         VALUES ($1, $2, $3, 'AWARD', $4, $5, 'APPROVED', $6, $7, NOW())
+         ON CONFLICT (attendance_id) WHERE attendance_id IS NOT NULL DO NOTHING
+         RETURNING id`,
+    [input.residentId, input.ruleId, input.attendanceId, input.amount, input.reason, input.actor.id, role]
+  );
+  if (!inserted.rows[0]) return null;
+  const transactionId = inserted.rows[0].id;
+  const balance = await applyBalanceDelta(client, resident, input.amount);
+  await logAudit(client, {
+    userId: input.actor.id,
+    role,
+    action: "AWARD_APPLIED",
+    entityType: "point_transaction",
+    entityId: transactionId,
+    oldValue: { balance: resident.currentBalance },
+    newValue: { balance: balance.balance, attendanceId: input.attendanceId, automatic: true },
+    ip: input.ip
+  });
+  return transactionId;
+}
+
 module.exports = router;
+module.exports.recordAttendanceAward = recordAttendanceAward;

@@ -37,7 +37,8 @@ const hash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 const cookieOptions = {
     httpOnly: true,
     sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
+    // HTTPS-only in production; COOKIE_SECURE=false allows the Docker demo on http://localhost.
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : process.env.NODE_ENV === 'production',
     path: '/api/auth',
     maxAge: REFRESH_DAYS * 24 * 60 * 60 * 1000
 };

@@ -14,6 +14,29 @@ npm run dev        # http://localhost:5173
 
 Calls to `/api/...` are forwarded to `http://localhost:3000` (see `vite.config.js`).
 
+### With Docker (whole platform: database, API, web app)
+
+```bash
+cp .env.example .env          # then fill in the secrets (instructions inside)
+docker compose up -d --build
+docker compose exec api npm run db:setup   # first time only: demo accounts and data
+```
+
+Open http://localhost:8080. The database is kept in the `db-data` volume
+(`docker compose down -v` deletes it). The API applies new migrations each time it starts.
+
+### Tests
+
+```bash
+cd workshops-backend
+createdb juvenile_test
+DB_NAME=juvenile_test npm run db:setup     # on an EMPTY database
+DB_NAME=juvenile_test npm test
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same on every push: API tests on a fresh
+PostgreSQL, the web app build, and both Docker image builds.
+
 ### Demo accounts (synthetic, front-end only until the backend exists)
 
 Password for all: `Demo2026!` · two-step code (accounts marked MFA): `123456`

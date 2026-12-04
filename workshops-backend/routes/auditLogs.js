@@ -21,7 +21,7 @@ const CATEGORIES = {
     POINTS: "source = 'points'",
     ALERTS: "action LIKE 'ALERT%'",
     FAMILY: "action LIKE 'FAMILY%'",
-    WORKSHOPS: "(action LIKE 'SESSION%' OR action LIKE 'SKILL%')",
+    WORKSHOPS: "(action LIKE 'SESSION%' OR action LIKE 'SKILL%' OR action LIKE 'WORKSHOP%' OR action LIKE 'ATTENDANCE%')",
     REPORTS: "action LIKE 'REPORT%'",
     INCIDENTS: "action LIKE 'INCIDENT%'",
     EDUCATION: "action LIKE 'EDUCATION%'",

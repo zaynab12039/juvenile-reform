@@ -11,12 +11,28 @@ const dayLabel = (date, today) => {
   return new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
+// 115 -> "1 h 55 min"
+export const formatMinutes = (m) => {
+  if (m == null) return '—';
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')} min` : ''}`;
+};
+
+const EXIT_LABELS = { RFID: 'RFID', MANUAL: 'Manual', SESSION_END: 'Session end' };
+
+function MethodPill({ method }) {
+  if (!method) return null;
+  return <StatusPill tone={method === 'RFID' ? 'success' : 'neutral'}>{EXIT_LABELS[method] ?? method}</StatusPill>;
+}
+
 export default function AttendanceSheet({ workshop, readerStatus }) {
   const [sessions, setSessions] = useState([]);
   const [sessionId, setSessionId] = useState(null); // null = today's or latest session
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(null); // { residentId, entry, exit }
+  const [closedSummary, setClosedSummary] = useState(null); // awards returned when closing
 
   const load = useCallback(async () => {
     try {
@@ -65,10 +81,30 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
     setSessionId(null);
   });
 
-  const closeSession = () => run(() => api(`/workshops/sessions/${session.id}/close`, { method: 'PATCH' }));
+  const closeSession = () => {
+    if (!window.confirm('Close the session? Residents still inside leave now, and effort points are given. This cannot be undone.')) return;
+    run(async () => {
+      const r = await api(`/workshops/sessions/${session.id}/close`, { method: 'PATCH' });
+      setClosedSummary(r.awards);
+    });
+  };
 
-  // Sends a real scan for the next absent resident who has a card, as the ESP32 would.
-  const nextCard = data?.rows.find((r) => !r.present && r.cardUid);
+  const saveTimes = () => run(async () => {
+    await api(`/workshops/sessions/${session.id}/attendance/${editing.residentId}/times`, {
+      method: 'PATCH',
+      body: { entry: editing.entry, exit: editing.exit || null },
+    });
+    setEditing(null);
+  });
+
+  const now = () => new Date().toTimeString().slice(0, 5);
+  const markExitNow = (row) => run(() =>
+    api(`/workshops/sessions/${session.id}/attendance/${row.residentId}/times`, { method: 'PATCH', body: { exit: now() } }));
+
+  // Sends a real scan, as the ESP32 would: the next absent resident with a card comes in,
+  // otherwise the next one still inside goes out (an exit scan counts one minute after the entry).
+  const nextCard = data?.rows.find((r) => !r.present && r.cardUid)
+    ?? data?.rows.find((r) => r.present && !r.exitTime && r.cardUid);
   const simulateScan = () => run(() =>
     api('/rfid/scan', { method: 'POST', body: { uid: nextCard.cardUid, reader_code: workshop.reader } }));
 
@@ -84,7 +120,8 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
   const rows = data.rows;
   const presentCount = rows.filter((r) => r.present).length;
   const hasToday = sessions.some((s) => s.date === data.today);
-  const editable = session?.status === 'OPEN';
+  const canRecord = workshop.canRecord;
+  const editable = session?.status === 'OPEN' && canRecord;
 
   return (
     <section className="card attendance">
@@ -96,7 +133,7 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
               Session
               <select
                 value={session?.id ?? ''}
-                onChange={(e) => setSessionId(Number(e.target.value))}
+                onChange={(e) => { setSessionId(Number(e.target.value)); setClosedSummary(null); }}
                 style={{ padding: '2px 6px' }}
               >
                 {sessions.map((s) => (
@@ -114,16 +151,16 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
           <StatusPill tone={readerStatus === 'ONLINE' ? 'success' : 'neutral'}>
             <span className="reader-status">RFID reader {workshop.reader || 'not assigned'} {readerStatus === 'ONLINE' ? 'online' : 'offline'}</span>
           </StatusPill>
-          {!hasToday && (
+          {!hasToday && canRecord && (
             <button type="button" className="btn btn--primary" onClick={openToday} disabled={busy}>Open today's session</button>
           )}
-          {isLive && workshop.reader && (
+          {isLive && canRecord && workshop.reader && (
             <button
               type="button"
               className="btn"
               onClick={simulateScan}
               disabled={busy || !nextCard}
-              title={nextCard ? `Scans ${nextCard.name}'s card on ${workshop.reader}` : 'No absent resident with an RFID card'}
+              title={nextCard ? `Scans ${nextCard.name}'s card on ${workshop.reader}` : 'No resident with an RFID card left to scan'}
             >
               Simulate badge scan
             </button>
@@ -133,12 +170,28 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
 
       {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
 
+      {closedSummary && (
+        <div className="notice" role="status" style={{ margin: 0 }}>
+          <strong>Session closed · effort points</strong>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {closedSummary.map((a) => (
+              <li key={a.residentId}>
+                {a.name}: {a.points > 0 ? `+${a.points} points` : 'no points'}
+                {a.percent != null ? ` (${a.percent} % of the session)` : ' (session has no planned hours)'}
+              </li>
+            ))}
+            {closedSummary.length === 0 && <li>Nobody was present.</li>}
+          </ul>
+        </div>
+      )}
+
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span style={{ fontSize: 28, fontWeight: 600 }}>{presentCount} / {rows.length}</span>
         <span className="muted" style={{ fontSize: 14 }}>
           {!session && 'no session yet · open today\'s session to take attendance'}
-          {session && editable && 'present · scans appear here, staff can still tick by hand'}
-          {session && !editable && 'present · this session is closed'}
+          {session && editable && 'present · first badge scan = entry, next scan = exit · points are given when the session is closed'}
+          {session && session.status !== 'OPEN' && 'present · this session is closed'}
+          {session && session.status === 'OPEN' && !canRecord && 'present · only the trainer of this workshop records attendance'}
         </span>
       </div>
 
@@ -146,13 +199,16 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
         <p className="empty">No resident is enrolled in this workshop.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table" style={{ minWidth: 560 }}>
+          <table className="table" style={{ minWidth: 720 }}>
             <thead>
               <tr>
                 <th scope="col">Present</th>
                 <th scope="col">Resident</th>
-                <th scope="col">Method</th>
-                <th scope="col">Time</th>
+                <th scope="col">Entry</th>
+                <th scope="col">Exit</th>
+                <th scope="col">Time spent</th>
+                <th scope="col" title="80 % of the planned time or more: full points · 50–80 %: half · less: none">Points</th>
+                {editable && <th scope="col"><span className="sr-only">Actions</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -175,12 +231,79 @@ export default function AttendanceSheet({ workshop, readerStatus }) {
                       <span className="mono muted" style={{ fontSize: 12 }}>{r.fileNumber}</span>
                     </div>
                   </td>
-                  <td>
-                    {r.method === 'RFID' && <StatusPill tone="success">RFID</StatusPill>}
-                    {r.method === 'MANUAL' && <StatusPill tone="neutral">Manual</StatusPill>}
-                    {!r.method && <span className="muted">—</span>}
-                  </td>
-                  <td className="mono muted">{r.time ?? '—'}</td>
+                  {editing?.residentId === r.residentId ? (
+                    <>
+                      <td>
+                        <input
+                          type="time"
+                          aria-label={`Entry time of ${r.name}`}
+                          value={editing.entry}
+                          onChange={(e) => setEditing({ ...editing, entry: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="time"
+                          aria-label={`Exit time of ${r.name}`}
+                          value={editing.exit}
+                          onChange={(e) => setEditing({ ...editing, exit: e.target.value })}
+                        />
+                      </td>
+                      <td className="muted small" colSpan={2}>empty exit = still inside</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <button type="button" className="btn btn--primary" onClick={saveTimes} disabled={busy || !editing.entry}>Save</button>{' '}
+                        <button type="button" className="btn" onClick={() => setEditing(null)} disabled={busy}>Cancel</button>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td>
+                        {r.time ? (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span className="mono">{r.time}</span><MethodPill method={r.method} />
+                          </span>
+                        ) : <span className="muted">—</span>}
+                      </td>
+                      <td>
+                        {r.exitTime ? (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span className="mono">{r.exitTime}</span><MethodPill method={r.exitMethod} />
+                          </span>
+                        ) : (
+                          <span className="muted">{r.present && session.status === 'OPEN' ? 'inside' : '—'}</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className="mono">{formatMinutes(r.minutes)}</span>
+                        {r.plannedMinutes && r.insideMinutes != null && (
+                          <span className="small muted" style={{ display: 'block' }}>
+                            {Math.round((100 * r.insideMinutes) / r.plannedMinutes)} % of the session
+                          </span>
+                        )}
+                      </td>
+                      <td className="mono">
+                        {r.points ? <StatusPill tone="success">+{r.points}</StatusPill>
+                          : <span className="muted">{session?.status === 'CLOSED' && r.present ? '0' : '—'}</span>}
+                      </td>
+                      {editable && (
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          {r.present && !r.exitTime && isLive && (
+                            <button type="button" className="btn" onClick={() => markExitNow(r)} disabled={busy}>Exit now</button>
+                          )}{' '}
+                          {r.present && (
+                            <button
+                              type="button"
+                              className="btn"
+                              onClick={() => setEditing({ residentId: r.residentId, entry: r.time, exit: r.exitTime ?? '' })}
+                              disabled={busy}
+                            >
+                              Edit times
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

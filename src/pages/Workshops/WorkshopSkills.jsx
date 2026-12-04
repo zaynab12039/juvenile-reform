@@ -55,6 +55,7 @@ function ValidateModal({ skills, residents, onClose, onSave }) {
 }
 
 export default function WorkshopSkills({ workshop }) {
+  const canRecord = workshop.canRecord;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [newSkill, setNewSkill] = useState('');
@@ -104,6 +105,7 @@ export default function WorkshopSkills({ workshop }) {
         </div>
       ))}
 
+      {canRecord && (
       <form onSubmit={addSkill} style={{ display: 'flex', gap: 8 }}>
         <input
           value={newSkill}
@@ -115,17 +117,22 @@ export default function WorkshopSkills({ workshop }) {
         />
         <button type="submit" className="btn btn--sm" disabled={adding || !newSkill.trim()}>Add</button>
       </form>
+      )}
 
       {error && <p className="notice notice--danger" role="alert" style={{ margin: 0 }}>{error}</p>}
 
-      <button
-        type="button"
-        className="btn"
-        onClick={() => setValidating(true)}
-        disabled={!data || data.skills.length === 0 || groupSize === 0}
-      >
-        Validate a skill
-      </button>
+      {canRecord ? (
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setValidating(true)}
+          disabled={!data || data.skills.length === 0 || groupSize === 0}
+        >
+          Validate a skill
+        </button>
+      ) : (
+        <p className="muted small" style={{ margin: 0 }}>Only the trainer of this workshop adds and validates skills.</p>
+      )}
 
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>
         Points for workshop tasks are awarded from the Points screen with a predefined rule.

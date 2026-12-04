@@ -25,6 +25,12 @@ const { requireAuth } = require('./middleware/auth');
 
 const app = express();
 
+// Behind a reverse proxy (nginx in Docker), use the client address it forwards, so the audit log
+// and the per-IP rate limit see real clients instead of the proxy. Set TRUST_PROXY=1 only there.
+if (process.env.TRUST_PROXY) {
+    app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+}
+
 // Middleware
 app.use(cors());
 app.use(express.json());
