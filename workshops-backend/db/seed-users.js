@@ -29,6 +29,19 @@ async function seed() {
     );
     console.log(`${result.rowCount ? 'created ' : 'exists  '} ${u.email} (${u.role})`);
   }
+  // Each demo account in the department of its role (departments come from migration 008).
+  await pool.query(`
+    UPDATE users u SET department_id = d.id
+    FROM departments d
+    WHERE u.department_id IS NULL AND d.name = CASE u.role
+      WHEN 'ADMIN' THEN 'Administration' WHEN 'EDUCATOR' THEN 'Education' WHEN 'TRAINER' THEN 'Workshops'
+      WHEN 'MEDICAL' THEN 'Infirmary' WHEN 'SOCIAL_WORKER' THEN 'Social services'
+      WHEN 'SUPERVISOR' THEN 'Supervision' WHEN 'SUPERVISION' THEN 'Supervision' END`);
+  await pool.query(`
+    UPDATE departments d SET manager_id = (
+      SELECT u.id FROM users u WHERE u.department_id = d.id AND u.active
+      ORDER BY (u.role = 'SUPERVISOR') DESC, u.id LIMIT 1)
+    WHERE d.manager_id IS NULL`);
   await pool.end();
 }
 

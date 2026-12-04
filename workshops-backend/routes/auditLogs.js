@@ -23,6 +23,7 @@ const CATEGORIES = {
     FAMILY: "action LIKE 'FAMILY%'",
     WORKSHOPS: "(action LIKE 'SESSION%' OR action LIKE 'SKILL%')",
     REPORTS: "action LIKE 'REPORT%'",
+    STAFF: "(action LIKE 'STAFF%' OR action LIKE 'DEPARTMENT%' OR action LIKE 'RESIDENT%' OR action = 'INVITE_ACCEPTED')",
     AUDIT: "action LIKE 'AUDIT%'"
 };
 
@@ -50,6 +51,7 @@ const EVENTS = `
                    WHEN e.entity_type = 'workshop' THEN 'Workshop · ' || COALESCE(w.name, '#' || e.entity_id)
                    WHEN e.entity_type = 'workshop_session' THEN 'Workshop session #' || e.entity_id
                    WHEN e.entity_type = 'skill' THEN 'Skill · ' || COALESCE(k.name, '#' || e.entity_id)
+                   WHEN e.entity_type = 'department' THEN 'Department · ' || COALESCE(dp.name, '#' || e.entity_id)
                    WHEN e.entity_type = 'reward' THEN 'Reward · ' || COALESCE(rw.name, '#' || e.entity_id)
                    WHEN e.entity_type IS NULL THEN NULL
                    ELSE e.entity_type || ' #' || e.entity_id
@@ -62,6 +64,7 @@ const EVENTS = `
         LEFT JOIN workshops w ON e.entity_type = 'workshop' AND w.id = e.entity_id
         LEFT JOIN skills k ON e.entity_type = 'skill' AND k.id = e.entity_id
         LEFT JOIN rewards rw ON e.entity_type = 'reward' AND rw.id = e.entity_id
+        LEFT JOIN departments dp ON e.entity_type = 'department' AND dp.id = e.entity_id
     )`;
 
 const COLUMNS = `id, seq, source, to_char(created_at, 'YYYY-MM-DD HH24:MI:SS') AS time,

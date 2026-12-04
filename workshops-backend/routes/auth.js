@@ -7,6 +7,8 @@
 //   POST /api/auth/refresh  (cookie)             -> { accessToken, user }
 //   POST /api/auth/logout   (cookie)             -> 204
 //   GET  /api/auth/me       (Bearer token)       -> { user }
+//   POST /api/auth/invite/check  { token }            -> { name, email } of the invited staff account
+//   POST /api/auth/invite        { token, password }  sets the password chosen from the invitation link
 
 const crypto = require('crypto');
 const express = require('express');
@@ -242,6 +244,52 @@ router.post('/logout', async (req, res) => {
     }
     res.clearCookie(COOKIE, { ...cookieOptions, maxAge: undefined });
     return res.status(204).end();
+});
+
+// ---- Invitation link sent when a staff account is created (routes/staff.js) ----
+
+async function findInvite(token) {
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null;
+    const result = await pool.query(
+        'SELECT * FROM users WHERE invite_token_hash = $1 AND invite_expires_at > NOW() AND active',
+        [hash(token)]
+    );
+    return result.rows[0] || null;
+}
+
+router.post('/invite/check', async (req, res) => {
+    try {
+        const user = await findInvite(req.body?.token);
+        if (!user) return res.status(404).json({ message: 'This link is not valid any more. Ask the center for a new one.' });
+        return res.json({ name: user.name, email: user.email });
+    } catch (error) {
+        console.error('Invite check error:', error);
+        return res.status(500).json({ message: 'Could not check the link.' });
+    }
+});
+
+router.post('/invite', async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (password.length < 10) return res.status(400).json({ message: 'The password needs at least 10 characters.' });
+    if (password.length > 128) return res.status(400).json({ message: 'The password is too long.' });
+    try {
+        const user = await findInvite(req.body?.token);
+        if (!user) return res.status(404).json({ message: 'This link is not valid any more. Ask the center for a new one.' });
+        const passwordHash = await bcrypt.hash(password, 12);
+        // One use only: the link stops working once the password is set.
+        await pool.query(
+            `UPDATE users SET password_hash = $2, invite_token_hash = NULL, invite_expires_at = NULL,
+                              failed_attempts = 0, locked_until = NULL
+             WHERE id = $1`,
+            [user.id, passwordHash]
+        );
+        await pool.query('UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [user.id]);
+        await audit(req, { userId: user.id, role: user.role, action: 'INVITE_ACCEPTED', entityType: 'user', entityId: user.id });
+        return res.json({ email: user.email });
+    } catch (error) {
+        console.error('Invite error:', error);
+        return res.status(500).json({ message: 'Could not set the password.' });
+    }
 });
 
 router.get('/me', requireAuth, async (req, res) => {

@@ -5,6 +5,7 @@ import RequireRole from './components/RequireRole.jsx';
 import { NAV_ITEMS, firstPathFor } from './config/navigation.js';
 
 import Login from './pages/Login/Login.jsx';
+import Welcome from './pages/Login/Welcome.jsx';
 import Dashboard from './pages/Dashboard/Dashboard.jsx';
 import Residents from './pages/Residents/Residents.jsx';
 import ResidentForm from './pages/ResidentForm/ResidentForm.jsx';
@@ -50,6 +51,7 @@ export default function App() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/welcome" element={<Welcome />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );
@@ -59,6 +61,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/welcome" element={<Welcome />} />
       <Route element={<Layout />}>
         <Route index element={<Navigate to={home} replace />} />
         {NAV_ITEMS.map((item) => {
