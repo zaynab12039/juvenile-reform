@@ -2,6 +2,13 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const { requireAuth, requireRole } = require('../middleware/auth');
+
+// Staff who see the Workshops screen read; the administrator and the supervisor change workshops,
+// readers and enrolments.
+router.use(requireAuth);
+const canRead = requireRole('ADMIN', 'SUPERVISOR', 'TRAINER', 'SUPERVISION');
+const canWrite = requireRole('ADMIN', 'SUPERVISOR');
 
 // Validate ID
 const isValidId = (id) => Number.isInteger(Number(id)) && Number(id) > 0;
@@ -12,7 +19,7 @@ const isValidId = (id) => Number.isInteger(Number(id)) && Number(id) > 0;
 // ==========================================
 
 // GET all RFID readers
-router.get('/readers', async (req, res) => {
+router.get('/readers', canRead, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT
@@ -36,7 +43,7 @@ router.get('/readers', async (req, res) => {
 });
 
 // GET one RFID reader by reader code
-router.get('/readers/:readerCode', async (req, res) => {
+router.get('/readers/:readerCode', canRead, async (req, res) => {
     const { readerCode } = req.params;
 
     try {
@@ -68,7 +75,7 @@ router.get('/readers/:readerCode', async (req, res) => {
 });
 
 // POST create a new RFID reader
-router.post('/readers', async (req, res) => {
+router.post('/readers', canWrite, async (req, res) => {
     const { reader_code, device_name, status } = req.body;
 
     const readerStatus = status || 'OFFLINE';
@@ -114,7 +121,7 @@ router.post('/readers', async (req, res) => {
 });
 
 // PATCH update RFID reader status
-router.patch('/readers/:readerCode/status', async (req, res) => {
+router.patch('/readers/:readerCode/status', canWrite, async (req, res) => {
     const { readerCode } = req.params;
     const { status } = req.body;
 
@@ -152,7 +159,7 @@ router.patch('/readers/:readerCode/status', async (req, res) => {
 });
 
 // DELETE an RFID reader
-router.delete('/readers/:readerCode', async (req, res) => {
+router.delete('/readers/:readerCode', canWrite, async (req, res) => {
     const { readerCode } = req.params;
 
     try {
@@ -195,7 +202,7 @@ router.delete('/readers/:readerCode', async (req, res) => {
 
 
 // GET all workshops
-router.get('/', async (req, res) => {
+router.get('/', canRead, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT
@@ -224,7 +231,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET one workshop by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', canRead, async (req, res) => {
     const { id } = req.params;
 
     if (!isValidId(id)) {
@@ -267,7 +274,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST create a workshop
-router.post('/', async (req, res) => {
+router.post('/', canWrite, async (req, res) => {
     const { name, schedule, trainer, room, reader_code } = req.body;
 
     if (!name || !schedule || !trainer || !room || !reader_code) {
@@ -310,7 +317,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT update a workshop
-router.put('/:id', async (req, res) => {
+router.put('/:id', canWrite, async (req, res) => {
     const { id } = req.params;
     const { name, schedule, trainer, room, reader_code } = req.body;
 
@@ -368,7 +375,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE a workshop
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', canWrite, async (req, res) => {
     const { id } = req.params;
 
     if (!isValidId(id)) {
@@ -418,7 +425,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // POST enroll a resident
-router.post('/:id/enroll', async (req, res) => {
+router.post('/:id/enroll', canWrite, async (req, res) => {
     const { id } = req.params;
     const { resident_id } = req.body;
 
@@ -464,7 +471,7 @@ router.post('/:id/enroll', async (req, res) => {
 });
 
 // DELETE remove resident enrollment
-router.delete('/:id/enroll/:residentId', async (req, res) => {
+router.delete('/:id/enroll/:residentId', canWrite, async (req, res) => {
     const { id, residentId } = req.params;
 
     if (!isValidId(id) || !isValidId(residentId)) {

@@ -3,11 +3,9 @@ import { useState, useEffect } from 'react';
 import PageHeader from '../../components/PageHeader.jsx';
 import AttendanceSheet from './AttendanceSheet.jsx';
 import WorkshopSkills from './WorkshopSkills.jsx';
+import { api } from '../../api/client.js';
 import './Workshops.css';
 
-// Relative URL: the Vite dev server forwards /api to the backend (vite.config.js).
-const API_URL = '/api/workshops';
-const READERS_API_URL = `${API_URL}/readers`;
 
 export default function Workshops() {
   const [workshops, setWorkshops] = useState([]);
@@ -44,13 +42,7 @@ export default function Workshops() {
       setLoading(true);
       setError('');
 
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error('Failed to retrieve workshops');
-      }
-
-      const data = await response.json();
+      const data = await api('/workshops');
 
       setWorkshops(data);
 
@@ -79,13 +71,7 @@ export default function Workshops() {
       setReadersLoading(true);
       setReadersError('');
 
-      const response = await fetch(READERS_API_URL);
-
-      if (!response.ok) {
-        throw new Error('Failed to retrieve RFID readers');
-      }
-
-      const data = await response.json();
+      const data = await api('/workshops/readers');
 
       setReaders(data);
 
@@ -140,19 +126,7 @@ export default function Workshops() {
     setFormError('');
 
     try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to create workshop');
-      }
+      const data = await api('/workshops', { method: 'POST', body: formData });
 
       setFormData({
         name: '',
@@ -505,12 +479,12 @@ export default function Workshops() {
           <div className="row">
 
             <AttendanceSheet
-              key={selected.id}
+              key={`attendance-${selected.id}`}
               workshop={selected}
               readerStatus={getWorkshopReader(selected.reader)?.status}
             />
 
-            <WorkshopSkills key={selected.id} workshop={selected} />
+            <WorkshopSkills key={`skills-${selected.id}`} workshop={selected} />
 
           </div>
         ) : (

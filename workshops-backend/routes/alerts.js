@@ -11,7 +11,6 @@
 // after 2 minutes is escalated (level 1); after 4 minutes it goes to the backup,
 // the administrator (level 2). Every step is written to audit_logs.
 
-const crypto = require('crypto');
 const express = require('express');
 const pool = require('../db');
 const audit = require('../audit');
@@ -124,7 +123,7 @@ setInterval(escalate, 15000).unref();
 
 // ---- Device (ESP32 panic button, smoke and temperature sensors) ----------
 
-const hashKey = (key) => crypto.createHash('sha256').update(key).digest('hex');
+const { hashKey } = require('../middleware/device');
 
 router.post('/device', async (req, res) => {
     const key = req.get('X-Device-Key') || '';

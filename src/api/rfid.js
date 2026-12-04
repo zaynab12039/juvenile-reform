@@ -1,28 +1,8 @@
 
-// Relative URL: the Vite dev server forwards /api to the backend (vite.config.js),
-// so this works on any machine and any backend port.
-const RFID_API_URL = '/api/rfid';
+import { api } from './client.js';
 
-// Reusable request function for the RFID backend
-async function rfidRequest(path, options = {}) {
-  const response = await fetch(`${RFID_API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      data.message || `RFID API error: ${response.status}`
-    );
-  }
-
-  return data;
-}
+// Signed-in requests (Bearer token, refresh on expiry) to /api/rfid.
+const rfidRequest = (path, options = {}) => api(`/rfid${path}`, options);
 
 // Get all registered RFID cards
 export async function getRfidCards() {
@@ -40,7 +20,7 @@ export async function getRfidAccessLogs() {
 export async function registerRfidCard(uid, resident_id) {
   return rfidRequest('/cards', {
     method: 'POST',
-    body: JSON.stringify({ uid, resident_id }),
+    body: { uid, resident_id },
   });
 }
 
@@ -48,7 +28,7 @@ export async function registerRfidCard(uid, resident_id) {
 export async function updateRfidCardStatus(id, status) {
   return rfidRequest(`/cards/${id}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: { status },
   });
 }
 

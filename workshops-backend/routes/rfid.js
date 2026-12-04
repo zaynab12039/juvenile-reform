@@ -2,13 +2,24 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireDevice } = require('../middleware/device');
+
+// Cards and access history: administrator, supervisor and supervision staff.
+const rfidStaff = [requireAuth, requireRole('ADMIN', 'SUPERVISOR', 'SUPERVISION')];
+
+// A scan comes from an ESP32 reader (X-Device-Key) or from staff simulating one on the attendance sheet.
+function scanAuth(req, res, next) {
+    if (req.get('X-Device-Key')) return requireDevice('RFID_READER')(req, res, next);
+    return requireAuth(req, res, () => requireRole('ADMIN', 'SUPERVISOR', 'TRAINER', 'SUPERVISION')(req, res, next));
+}
 
 // ==========================================
 // 1. REGISTER AN RFID CARD
 // POST /api/rfid/cards
 // ==========================================
 
-router.post('/cards', async (req, res) => {
+router.post('/cards', ...rfidStaff, async (req, res) => {
     try {
         const { uid, resident_id } = req.body;
 
@@ -62,7 +73,7 @@ router.post('/cards', async (req, res) => {
 // GET /api/rfid/cards
 // ==========================================
 
-router.get('/cards', async (req, res) => {
+router.get('/cards', ...rfidStaff, async (req, res) => {
     try {
         const result = await pool.query(
             `SELECT
@@ -99,7 +110,7 @@ router.get('/cards', async (req, res) => {
 // PATCH /api/rfid/cards/:id/status
 // ==========================================
 
-router.patch('/cards/:id/status', async (req, res) => {
+router.patch('/cards/:id/status', ...rfidStaff, async (req, res) => {
     try {
         const { status } = req.body;
         const { id } = req.params;
@@ -148,7 +159,7 @@ router.patch('/cards/:id/status', async (req, res) => {
 // POST /api/rfid/scan
 // ==========================================
 
-router.post('/scan', async (req, res) => {
+router.post('/scan', scanAuth, async (req, res) => {
     try {
         const { uid, reader_code } = req.body;
 
@@ -166,6 +177,14 @@ router.post('/scan', async (req, res) => {
 
         const cleanUID = uid.trim();
         const cleanReaderCode = reader_code.trim();
+
+        // A reader can only report scans for itself.
+        if (req.device && req.device.reader_code !== cleanReaderCode) {
+            return res.status(403).json({
+                success: false,
+                message: 'This device cannot report scans for another reader.'
+            });
+        }
 
         // Find the RFID reader
         const readerResult = await pool.query(
@@ -258,7 +277,7 @@ router.post('/scan', async (req, res) => {
 // GET /api/rfid/access-logs
 // ==========================================
 
-router.get('/access-logs', async (req, res) => {
+router.get('/access-logs', ...rfidStaff, async (req, res) => {
     try {
         const result = await pool.query(
             `SELECT
@@ -298,7 +317,7 @@ router.get('/access-logs', async (req, res) => {
 // GET /api/rfid/residents
 // ==========================================
 
-router.get('/residents', async (req, res) => {
+router.get('/residents', ...rfidStaff, async (req, res) => {
     try {
         const result = await pool.query(
             `SELECT id, name, file_number

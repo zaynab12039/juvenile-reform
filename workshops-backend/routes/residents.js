@@ -2,6 +2,15 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const audit = require('../audit');
+const { requireAuth, requireRole } = require('../middleware/auth');
+
+// Every staff role reads the list (alerts, reports, family access use it); guardians never do.
+// Only the administrator and the supervisor create or edit a record.
+const STAFF = ['ADMIN', 'SUPERVISOR', 'MEDICAL', 'EDUCATOR', 'TRAINER', 'SOCIAL_WORKER', 'SUPERVISION'];
+router.use(requireAuth);
+const canRead = requireRole(...STAFF);
+const canWrite = requireRole('ADMIN', 'SUPERVISOR');
 
 // Validate a positive integer ID.
 const isValidId = (id) =>
@@ -39,8 +48,7 @@ async function validateWorkshops(client, workshopIds) {
 }
 
 // Get all residents, including their workshop IDs.
-router.get('/', async (req, res) => {
-    console.log('NEW RESIDENTS GET ROUTE IS RUNNING');
+router.get('/', canRead, async (req, res) => {
     try {
         const result = await pool.query(`
             SELECT
@@ -72,7 +80,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get one resident, including assigned workshops.
-router.get('/:id', async (req, res) => {
+router.get('/:id', canRead, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -120,7 +128,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create resident and assign selected workshops.
-router.post('/', async (req, res) => {
+router.post('/', canWrite, async (req, res) => {
     let client;
 
     try {
@@ -228,6 +236,7 @@ router.post('/', async (req, res) => {
         }
 
         await client.query('COMMIT');
+        await audit(req, { action: 'RESIDENT_CREATED', entityType: 'resident', entityId: resident.id, details: { workshops: workshopIds.join(',') } });
 
         res.status(201).json({
             success: true,
@@ -261,7 +270,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update resident and synchronize workshop assignments.
-router.put('/:id', async (req, res) => {
+router.put('/:id', canWrite, async (req, res) => {
     let client;
 
     try {
@@ -359,6 +368,7 @@ router.put('/:id', async (req, res) => {
         }
 
         await client.query('COMMIT');
+        await audit(req, { action: 'RESIDENT_UPDATED', entityType: 'resident', entityId: Number(id), details: { workshops: workshopIds.join(',') } });
 
         res.json({
             success: true,
