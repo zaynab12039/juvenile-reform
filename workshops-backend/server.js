@@ -13,6 +13,7 @@ const dashboardRoutes = require('./routes/dashboard');
 const medicalRoutes = require('./routes/medical');
 const workshopActivityRoutes = require('./routes/workshopActivity');
 const pointsRoutes = require('./routes/points');
+const alertRoutes = require('./routes/alerts');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -69,6 +70,9 @@ app.use('/api/residents', residentRoutes);
 
 // RFID routes
 app.use('/api/rfid', rfidRoutes);
+
+// Emergency alerts: web, live stream, escalation and IoT devices
+app.use('/api/alerts', alertRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

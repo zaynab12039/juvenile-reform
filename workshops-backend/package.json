@@ -10,7 +10,8 @@
     "db:migrate": "node db/migrate.js",
     "db:seed:users": "node db/seed-users.js",
     "db:seed:demo": "node db/seed-demo.js",
-    "db:seed:medical": "node db/seed-medical.js"
+    "db:seed:medical": "node db/seed-medical.js",
+    "device:key": "node db/device-key.js"
   },
   "keywords": [],
   "author": "",

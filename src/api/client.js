@@ -11,6 +11,10 @@ export function setAccessToken(token) {
   accessToken = token;
 }
 
+export function getAccessToken() {
+  return accessToken;
+}
+
 // AuthContext registers this to return to the sign-in screen when the session ends.
 export function setSessionExpiredHandler(handler) {
   onSessionExpired = handler;

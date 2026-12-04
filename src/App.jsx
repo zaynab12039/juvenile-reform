@@ -18,6 +18,7 @@ import Reports from './pages/Reports/Reports.jsx';
 import Admin from './pages/Admin/Admin.jsx';
 import AuditLog from './pages/AuditLog/AuditLog.jsx';
 import RFID from './pages/RFID/RFID.jsx';
+import Alerts from './pages/Alerts/Alerts.jsx';
 
 const PAGES = {
   dashboard: Dashboard,
@@ -33,6 +34,7 @@ const PAGES = {
   admin: Admin,
   audit: AuditLog,
   rfid: RFID,
+  alerts: Alerts,
 };
 
 export default function App() {

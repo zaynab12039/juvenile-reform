@@ -1,9 +1,15 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router-dom';
+import { RaiseAlertModal } from '../alerts/AlertModals.jsx';
+import '../alerts/alerts.css';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { NAV_ITEMS } from '../config/navigation.js';
 
 export default function Sidebar() {
   const { user } = useAuth();
+  const [raising, setRaising] = useState(false);
+  const [sent, setSent] = useState(false);
   const items = NAV_ITEMS.filter((item) => !item.hidden && item.roles.includes(user.role));
 
   const sections = [];
@@ -34,7 +40,20 @@ export default function Sidebar() {
           </div>
         ))}
       </nav>
-      <p className="sidebar__foot">Synthetic demo data only</p>
+      {/* US-13: every staff member can raise an emergency alert from any page. */}
+      <button type="button" className="btn btn--alert sidebar__alert" onClick={() => setRaising(true)}>
+        Raise alert
+      </button>
+      <p className="sidebar__foot" style={{ marginTop: 0 }}>Synthetic demo data only</p>
+      {/* Rendered on <body> so the dialog does not inherit the sidebar's colours. */}
+      {sent && <p className="sidebar__foot" role="status" style={{ marginTop: 0, color: '#fff' }}>Alert sent to the infirmary and the supervisor.</p>}
+      {raising && createPortal(
+        <RaiseAlertModal
+          onClose={() => setRaising(false)}
+          onRaised={() => { setSent(true); setTimeout(() => setSent(false), 6000); }}
+        />,
+        document.body
+      )}
     </aside>
   );
 }
