@@ -22,6 +22,7 @@ const CATEGORIES = {
     ALERTS: "action LIKE 'ALERT%'",
     FAMILY: "action LIKE 'FAMILY%'",
     WORKSHOPS: "(action LIKE 'SESSION%' OR action LIKE 'SKILL%')",
+    REPORTS: "action LIKE 'REPORT%'",
     AUDIT: "action LIKE 'AUDIT%'"
 };
 

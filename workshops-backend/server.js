@@ -16,6 +16,7 @@ const pointsRoutes = require('./routes/points');
 const alertRoutes = require('./routes/alerts');
 const familyRoutes = require('./routes/family');
 const auditLogRoutes = require('./routes/auditLogs');
+const reportRoutes = require('./routes/reports');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -81,6 +82,9 @@ app.use('/api/family', familyRoutes);
 
 // Audit log (read-only, append-only table with a hash chain)
 app.use('/api/audit-logs', auditLogRoutes);
+
+// Monthly progress reports in PDF (no medical information)
+app.use('/api/reports', reportRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

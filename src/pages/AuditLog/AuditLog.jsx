@@ -140,6 +140,7 @@ export default function AuditLog() {
                 <option value="ALERTS">Emergency alerts</option>
                 <option value="FAMILY">Family portal</option>
                 <option value="WORKSHOPS">Workshops</option>
+                <option value="REPORTS">PDF reports</option>
                 <option value="AUDIT">Audit exports</option>
               </select>
             </label>

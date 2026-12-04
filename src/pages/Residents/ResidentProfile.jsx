@@ -92,14 +92,11 @@ export default function ResidentProfile({ resident }) {
             </Link>
           )}
 
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled
-            title="PDF report generation is not implemented yet"
-          >
-            Generate PDF report
-          </button>
+          {['ADMIN', 'SUPERVISOR', 'SOCIAL_WORKER'].includes(user?.role) && (
+            <Link to={`/reports?resident=${resident.id}`} className="btn btn--primary">
+              Generate PDF report
+            </Link>
+          )}
         </div>
       </div>
 
