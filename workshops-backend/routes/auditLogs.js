@@ -25,6 +25,7 @@ const CATEGORIES = {
     REPORTS: "action LIKE 'REPORT%'",
     INCIDENTS: "action LIKE 'INCIDENT%'",
     EDUCATION: "action LIKE 'EDUCATION%'",
+    SOCIAL: "action LIKE 'SOCIAL%'",
     STAFF: "(action LIKE 'STAFF%' OR action LIKE 'DEPARTMENT%' OR action LIKE 'RESIDENT%' OR action = 'INVITE_ACCEPTED')",
     AUDIT: "action LIKE 'AUDIT%'"
 };

@@ -20,6 +20,7 @@ const reportRoutes = require('./routes/reports');
 const staffRoutes = require('./routes/staff');
 const incidentRoutes = require('./routes/incidents');
 const educationRoutes = require('./routes/education');
+const socialRoutes = require('./routes/social');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -98,6 +99,9 @@ app.use('/api/incidents', incidentRoutes);
 
 // Education: classes, attendance, grades and literacy level
 app.use('/api/education', educationRoutes);
+
+// Social follow-up: cases, rehabilitation plan and confidential notes
+app.use('/api/social', socialRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

@@ -142,6 +142,7 @@ export default function AuditLog() {
                 <option value="WORKSHOPS">Workshops</option>
                 <option value="INCIDENTS">Incidents</option>
                 <option value="EDUCATION">Education</option>
+                <option value="SOCIAL">Social follow-up</option>
                 <option value="REPORTS">PDF reports</option>
                 <option value="STAFF">Staff, departments, residents</option>
                 <option value="AUDIT">Audit exports</option>
