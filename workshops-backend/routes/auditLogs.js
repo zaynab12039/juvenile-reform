@@ -24,6 +24,7 @@ const CATEGORIES = {
     WORKSHOPS: "(action LIKE 'SESSION%' OR action LIKE 'SKILL%')",
     REPORTS: "action LIKE 'REPORT%'",
     INCIDENTS: "action LIKE 'INCIDENT%'",
+    EDUCATION: "action LIKE 'EDUCATION%'",
     STAFF: "(action LIKE 'STAFF%' OR action LIKE 'DEPARTMENT%' OR action LIKE 'RESIDENT%' OR action = 'INVITE_ACCEPTED')",
     AUDIT: "action LIKE 'AUDIT%'"
 };
@@ -52,6 +53,7 @@ const EVENTS = `
                    WHEN e.entity_type = 'workshop' THEN 'Workshop · ' || COALESCE(w.name, '#' || e.entity_id)
                    WHEN e.entity_type = 'workshop_session' THEN 'Workshop session #' || e.entity_id
                    WHEN e.entity_type = 'skill' THEN 'Skill · ' || COALESCE(k.name, '#' || e.entity_id)
+                   WHEN e.entity_type = 'class' THEN 'Class · ' || COALESCE(cl.name, '#' || e.entity_id)
                    WHEN e.entity_type = 'incident' THEN 'Incident #' || e.entity_id || COALESCE(' · ' || ri.name, '')
                    WHEN e.entity_type = 'department' THEN 'Department · ' || COALESCE(dp.name, '#' || e.entity_id)
                    WHEN e.entity_type = 'reward' THEN 'Reward · ' || COALESCE(rw.name, '#' || e.entity_id)
@@ -66,6 +68,7 @@ const EVENTS = `
         LEFT JOIN workshops w ON e.entity_type = 'workshop' AND w.id = e.entity_id
         LEFT JOIN skills k ON e.entity_type = 'skill' AND k.id = e.entity_id
         LEFT JOIN rewards rw ON e.entity_type = 'reward' AND rw.id = e.entity_id
+        LEFT JOIN classes cl ON e.entity_type = 'class' AND cl.id = e.entity_id
         LEFT JOIN incidents inc ON e.entity_type = 'incident' AND inc.id = e.entity_id
         LEFT JOIN residents ri ON ri.id = inc.resident_id
         LEFT JOIN departments dp ON e.entity_type = 'department' AND dp.id = e.entity_id
