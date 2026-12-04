@@ -15,6 +15,7 @@ const workshopActivityRoutes = require('./routes/workshopActivity');
 const pointsRoutes = require('./routes/points');
 const alertRoutes = require('./routes/alerts');
 const familyRoutes = require('./routes/family');
+const auditLogRoutes = require('./routes/auditLogs');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -77,6 +78,9 @@ app.use('/api/alerts', alertRoutes);
 
 // Family portal: access requests, verification, guardian summary and notifications
 app.use('/api/family', familyRoutes);
+
+// Audit log (read-only, append-only table with a hash chain)
+app.use('/api/audit-logs', auditLogRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.
