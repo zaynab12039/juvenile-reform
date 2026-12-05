@@ -1,6 +1,6 @@
 // Renova RFID reader: ESP32 + MFRC522. Sends each badge to POST /api/rfid/scan.
 // Wiring (VSPI): SDA/SS=5, SCK=18, MOSI=23, MISO=19, RST=22, 3.3V, GND.
-// Libraries: MFRC522 (GithubCommunity). Settings in secrets.h (copy secrets.example.h).
+// Libraries: MFRC522 (GithubCommunity). Settings (Wi-Fi, API address, device key) in secrets.h.
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <SPI.h>

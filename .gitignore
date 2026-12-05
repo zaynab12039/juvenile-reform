@@ -16,6 +16,4 @@ dist/
 .DS_Store
 Thumbs.db
 
-# ESP32 Wi-Fi password and device key
-firmware/**/secrets.h
 firmware/**/config.py
