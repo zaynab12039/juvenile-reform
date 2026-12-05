@@ -1,6 +1,6 @@
 # Renova RFID reader: ESP32 + MFRC522 + LCD 16x2 (I2C), MicroPython.
 # Sends each badge to POST /api/rfid/scan with the reader's device key.
-# Settings (Wi-Fi, API address, key) are in config.py: copy config.example.py.
+# Save this file on the ESP32 as main.py (Thonny: File > Save as > MicroPython device).
 
 from machine import Pin, SPI, I2C
 from time import sleep_ms, sleep
@@ -8,7 +8,17 @@ import network
 import ujson
 import urequests
 
-from config import WIFI_SSID, WIFI_PASSWORD, API_BASE, READER_CODE, DEVICE_KEY
+# ==========================================
+# WIFI AND API CONFIGURATION
+# Same values as firmware/rfid-reader/secrets.h. On another PC or network, change
+# API_BASE to that PC's IP (ipconfig) and DEVICE_KEY to a key made on that PC:
+#   cd workshops-backend && npm run device:key -- WS-02
+# ==========================================
+WIFI_SSID = "EPI-STUDENTS"
+WIFI_PASSWORD = "epietud2027"
+API_BASE = "http://20.20.22.68:5001"
+READER_CODE = "WS-02"
+DEVICE_KEY = "K809bK0KbWEV_Q2vgo5kNlYIwnkQMrYi"
 
 API_URL = API_BASE + "/api/rfid/scan"
 HEALTH_URL = API_BASE + "/api/health"

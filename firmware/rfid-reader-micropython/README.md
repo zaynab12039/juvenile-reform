@@ -8,13 +8,13 @@ the scan appears in **RFID Access** (cards and access history) within 5 seconds.
 - LCD I2C: SCL 25, SDA 21
 
 ## Setup (Thonny)
-1. Copy `config.example.py` to `config.py` and fill it in (Wi-Fi, PC IP, device key).
-2. Save `config.py` and `main.py` on the ESP32 (File > Save as > MicroPython device).
+1. Check the settings at the top of `main.py` (Wi-Fi, `API_BASE` = IP of the PC running the API, device key).
+2. Save `main.py` on the ESP32 (File > Save as > MicroPython device).
 3. Run `main.py`. After a scan it prints `HTTP Status: 200` and `ACCESS GRANTED!`.
 
 ## On the PC that runs the API (Windows)
 - API running: `npm run dev` in `workshops-backend` (port 5001).
-- Device key: `npm run device:key -- WS-02` (shown once, put it in `config.py`).
+- Device key: `npm run device:key -- WS-02` (shown once, put it in `DEVICE_KEY` at the top of `main.py`).
 - Firewall, once, in an administrator PowerShell:
   `New-NetFirewallRule -DisplayName "Renova API 5001" -Direction Inbound -Protocol TCP -LocalPort 5001 -Action Allow -Profile Any`
 - Wi-Fi network profile set to **Private**.
@@ -22,7 +22,7 @@ the scan appears in **RFID Access** (cards and access history) within 5 seconds.
 ## Errors
 | Thonny / LCD | Meaning |
 |---|---|
-| `OSError(113)` | ESP32 cannot reach the PC: wrong IP in `config.py`, PC on another Wi-Fi, or the laptop's Wi-Fi power saving ignores the ESP32. Turn power saving off (Device Manager > Wi-Fi card > Power Management) or keep `ping -t <ESP32 IP>` running on the PC. |
+| `OSError(113)` | ESP32 cannot reach the PC: wrong `API_BASE` in `main.py`, PC on another Wi-Fi, or the laptop's Wi-Fi power saving ignores the ESP32. Turn power saving off (Device Manager > Wi-Fi card > Power Management) or keep `ping -t <ESP32 IP>` running on the PC. |
 | `401` / "Invalid Device Key" | Key missing or made on another PC: run `npm run device:key -- WS-02` on the API's PC. |
 | `403` / "Device Forbidden" | `READER_CODE` is not the reader the key belongs to. |
 | `DENIED` + `UNKNOWN_CARD` | Card not registered: add it in RFID Access > Register a new RFID card. |
