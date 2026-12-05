@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { ROLES } from '../../config/navigation.js';
 import PageHeader from '../../components/PageHeader.jsx';
@@ -49,6 +49,38 @@ const STATUS_TONES = {
 
 const formatAmount = (n) => (n > 0 ? `+${n}` : `${n}`);
 
+// Points given in Workshops when a session is closed are saved by the server, not by this page,
+// so the page refreshes itself: every few seconds and when you come back to the tab.
+const REFRESH_MS = 10000;
+
+// 115 -> "1 h 55 min"
+const formatMinutes = (m) => {
+  if (m == null) return null;
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')} min` : ''}`;
+};
+
+// Workshop attendance line: "Carpentry · 05/12 · 09:07–10:55 · 1 h 48 min · 90 % of the session"
+function WorkshopDetail({ workshop }) {
+  const parts = [
+    workshop.name,
+    workshop.day,
+    workshop.entry && workshop.exit ? `${workshop.entry}–${workshop.exit}` : null,
+    formatMinutes(workshop.insideMinutes)
+  ].filter(Boolean);
+  return (
+    <span className="small muted" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 }}>
+      <StatusPill tone="neutral">Workshop · automatic</StatusPill>
+      <span>{parts.join(' · ')}</span>
+      {workshop.percent != null && (
+        <strong style={{ color: workshop.percent >= 80 ? '#16a34a' : workshop.percent >= 50 ? '#b45309' : '#dc2626' }}>
+          {workshop.percent} % of the session
+        </strong>
+      )}
+    </span>
+  );
+}
+
 export default function Points() {
   const { user } = useAuth();
 
@@ -75,6 +107,22 @@ export default function Points() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const reload = () => setReloadKey((key) => key + 1);
+  const loadedResidentRef = useRef(null); // resident whose history is on screen
+
+  // Pick up points given elsewhere (closing a workshop session) without reloading the page.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    const timer = setInterval(refresh, REFRESH_MS);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   // Load the reference data once: residents, rules, levels and rewards.
   useEffect(() => {
@@ -123,8 +171,8 @@ export default function Points() {
 
     async function loadResident() {
       try {
-        setDetailLoading(true);
-        setError('');
+        // Show "Loading…" only when switching resident, not on the silent refresh.
+        if (loadedResidentRef.current !== selectedResidentId) setDetailLoading(true);
 
         const [balanceRow, historyRows] = await Promise.all([
           fetchResidentBalance(selectedResidentId),
@@ -135,6 +183,8 @@ export default function Points() {
 
         setBalance(balanceRow);
         setHistory(historyRows);
+        loadedResidentRef.current = selectedResidentId;
+        setError('');
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Could not load this resident.');
@@ -451,8 +501,12 @@ export default function Points() {
                             <td className="mono muted">{entry.date ?? '—'}</td>
                             <td>
                               {entry.rule}
-                              {entry.reason && entry.reason !== entry.rule && entry.type !== 'ADJUSTMENT' && (
-                                <span className="small muted" style={{ display: 'block' }}>{entry.reason}</span>
+                              {entry.workshop ? (
+                                <WorkshopDetail workshop={entry.workshop} />
+                              ) : (
+                                entry.reason && entry.reason !== entry.rule && entry.type !== 'ADJUSTMENT' && (
+                                  <span className="small muted" style={{ display: 'block' }}>{entry.reason}</span>
+                                )
                               )}
                             </td>
                             <td
@@ -462,7 +516,7 @@ export default function Points() {
                             >
                               {formatAmount(entry.amount)}
                             </td>
-                            <td>{entry.by}</td>
+                            <td>{entry.automatic ? `${entry.by} · on close` : entry.by}</td>
                             <td>{entry.approver}</td>
                             <td>
                               <StatusPill tone={STATUS_TONES[entry.status] ?? 'neutral'}>

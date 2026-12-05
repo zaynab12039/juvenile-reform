@@ -1,4 +1,3 @@
-
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
@@ -6,9 +5,10 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireDevice } = require('../middleware/device');
 const { syncScans } = require('./workshopActivity');
 
-// After a GRANTED scan: does it count as attendance in the reader's workshop, and if not, why?
+// For a card that is valid: does this scan count as attendance in the reader's workshop, and if not, why?
 // status: RECORDED | NO_WORKSHOP (reader not assigned) | NOT_ENROLLED | NO_SESSION (none open today)
-async function recordWorkshopScan(readerCode, residentId) {
+// This only CHECKS. The attendance itself is written by syncScans(), after the scan is saved in access_logs.
+async function findWorkshopTarget(readerCode, residentId) {
     const found = await pool.query(`
         SELECT w.id, w.name,
                EXISTS (SELECT 1 FROM workshop_enrollments e
@@ -25,7 +25,6 @@ async function recordWorkshopScan(readerCode, residentId) {
     if (!workshop.enrolled) return { status: 'NOT_ENROLLED', name: workshop.name };
     if (!workshop.session_id) return { status: 'NO_SESSION', name: workshop.name };
 
-    await syncScans(workshop.session_id);
     return { status: 'RECORDED', name: workshop.name, sessionId: workshop.session_id };
 }
 
@@ -185,6 +184,12 @@ router.patch('/cards/:id/status', ...rfidStaff, async (req, res) => {
 // 4. RECEIVE RFID SCAN FROM ESP32
 // POST /api/rfid/scan
 // ==========================================
+// Order matters:
+//   1. decide the result (card valid? then: enrolled + session open today?)
+//   2. save the scan in access_logs (every scan, denied ones too)
+//   3. only if it counts, let syncScans() turn the saved scans into entry / exit times
+// A valid card that does not count for the workshop is saved as DENIED with the reason
+// (NOT_ENROLLED, NO_SESSION, NO_WORKSHOP), so the access history shows why nothing was recorded.
 
 router.post('/scan', scanAuth, async (req, res) => {
     try {
@@ -232,7 +237,7 @@ router.post('/scan', scanAuth, async (req, res) => {
 
         const card = cardResult.rows[0];
 
-        // Determine the access decision
+        // 1a. Is the card itself valid?
         let accessResult = 'DENIED';
         let reason = 'UNKNOWN_CARD';
 
@@ -247,6 +252,16 @@ router.post('/scan', scanAuth, async (req, res) => {
             reason = 'AUTHORIZED';
         }
 
+        // 1b. A valid card only counts if the resident is enrolled and a session is open today.
+        let workshop = null;
+        if (accessResult === 'GRANTED') {
+            workshop = await findWorkshopTarget(cleanReaderCode, card.resident_id);
+            if (workshop.status !== 'RECORDED') {
+                accessResult = 'DENIED';
+                reason = workshop.status; // NOT_ENROLLED | NO_SESSION | NO_WORKSHOP
+            }
+        }
+
         // Mark a recognized reader as online
         if (reader) {
             await pool.query(
@@ -257,7 +272,7 @@ router.post('/scan', scanAuth, async (req, res) => {
             );
         }
 
-        // Save every scan, including denied attempts
+        // 2. Save every scan, including denied attempts
         const logResult = await pool.query(
             `INSERT INTO access_logs (
                 uid,
@@ -281,9 +296,10 @@ router.post('/scan', scanAuth, async (req, res) => {
             ]
         );
 
-        const workshop = accessResult === 'GRANTED'
-            ? await recordWorkshopScan(cleanReaderCode, card.resident_id)
-            : null;
+        // 3. Now that the scan is saved, update the attendance sheet of the open session.
+        if (workshop && workshop.status === 'RECORDED') {
+            await syncScans(workshop.sessionId);
+        }
 
         res.json({
             success: true,

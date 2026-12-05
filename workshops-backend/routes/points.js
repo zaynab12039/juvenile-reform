@@ -491,7 +491,19 @@ function serializeTransaction(row) {
     createdAt: row.createdAt,
     date: formatShortDate(row.createdAt),
     when: formatRelative(row.createdAt),
-    isPending: row.status === "PENDING"
+    isPending: row.status === "PENDING",
+    // Workshop attendance award (given when the trainer closes the session)
+    attendanceId: row.attendanceId ?? null,
+    automatic: row.attendanceId !== null && row.attendanceId !== void 0,
+    workshop: row.attendanceId ? {
+      name: row.workshopName,
+      day: row.sessionDay,
+      entry: row.entryTime,
+      exit: row.exitTime,
+      insideMinutes: row.insideMinutes,
+      plannedMinutes: row.plannedMinutes,
+      percent: row.plannedMinutes ? Math.round((100 * Number(row.insideMinutes || 0)) / Number(row.plannedMinutes)) : null
+    } : null
   };
 }
 // Serializes a redemption for the API.
@@ -751,11 +763,28 @@ const TRANSACTION_SELECT = `
            r.file_number AS "fileNumber",
            pr.label AS "ruleLabel",
            pr.code AS "ruleCode",
-           rw.name AS "rewardName"
+           rw.name AS "rewardName",
+           t.attendance_id AS "attendanceId",
+           w.name AS "workshopName",
+           to_char(s.session_date, 'DD/MM') AS "sessionDay",
+           to_char(a.marked_at, 'HH24:MI') AS "entryTime",
+           to_char(a.left_at, 'HH24:MI') AS "exitTime",
+           CASE WHEN s.start_time IS NOT NULL AND s.end_time IS NOT NULL AND a.left_at IS NOT NULL THEN
+               GREATEST(0, FLOOR(EXTRACT(EPOCH FROM
+                   LEAST(a.left_at, s.session_date + s.end_time)
+                   - GREATEST(a.marked_at, s.session_date + s.start_time)) / 60))::INTEGER
+           END AS "insideMinutes",
+           CASE WHEN s.start_time IS NOT NULL AND s.end_time IS NOT NULL THEN
+               (EXTRACT(EPOCH FROM s.end_time - s.start_time) / 60)::INTEGER
+           END AS "plannedMinutes"
     FROM point_transactions t
     LEFT JOIN residents r ON r.id = t.resident_id
     LEFT JOIN point_rules pr ON pr.id = t.rule_id
     LEFT JOIN rewards rw ON rw.id = t.reward_id
+    -- Automatic workshop awards (recordAttendanceAward) point to their attendance row.
+    LEFT JOIN attendance a ON a.id = t.attendance_id
+    LEFT JOIN workshop_sessions s ON s.id = a.session_id
+    LEFT JOIN workshops w ON w.id = s.workshop_id
 `;
 // Finds one transaction by id.
 async function findTransactionById(db, transactionId) {
