@@ -99,7 +99,8 @@ describe('RFID', () => {
     await pool.query("UPDATE iot_devices SET api_key_hash = $1 WHERE reader_code = 'WS-02'", [hash]);
     const own = await api.call('POST', '/rfid/scan', { headers: { 'X-Device-Key': key }, body: { uid: '32D0FA06', reader_code: 'WS-02' } });
     assert.equal(own.status, 200);
-    assert.equal(own.data.access, 'GRANTED');
+    // The card is known: the scan is saved; GRANTED or DENIED then depends on today's session.
+    assert.notEqual(own.data.reason, 'UNKNOWN_CARD');
     const other = await api.call('POST', '/rfid/scan', { headers: { 'X-Device-Key': key }, body: { uid: '32D0FA06', reader_code: 'WS-03' } });
     assert.equal(other.status, 403);
     const wrongKey = await api.call('POST', '/rfid/scan', { headers: { 'X-Device-Key': 'wrong' }, body: { uid: '32D0FA06', reader_code: 'WS-02' } });
@@ -109,19 +110,21 @@ describe('RFID', () => {
   test('a UID printed with spaces or in lower case matches the stored card', async () => {
     const res = await api.call('POST', '/rfid/scan', { token: tokens.admin, body: { uid: ' 32 d0 fa 06 ', reader_code: 'WS-02' } });
     assert.equal(res.status, 200);
-    assert.equal(res.data.access, 'GRANTED');
+    assert.notEqual(res.data.reason, 'UNKNOWN_CARD');
     assert.equal(res.data.log.uid, '32D0FA06');
   });
 });
 
 describe('workshop attendance', () => {
-  test('a granted scan says why it does not count for the reader\'s workshop', async () => {
+  test('a valid card that does not count for the workshop is denied with the reason', async () => {
     const scan = (uid, reader) => api.call('POST', '/rfid/scan', { token: tokens.admin, body: { uid, reader_code: reader } });
     // Card 073F2307 is resident 14, enrolled in Electrical basics (WS-03), not Carpentry (WS-02).
     const notEnrolled = await scan('073F2307', 'WS-02');
-    assert.deepEqual([notEnrolled.data.access, notEnrolled.data.workshop.status], ['GRANTED', 'NOT_ENROLLED']);
+    assert.deepEqual([notEnrolled.data.access, notEnrolled.data.reason, notEnrolled.data.workshop.status], ['DENIED', 'NOT_ENROLLED', 'NOT_ENROLLED']);
+    assert.equal(notEnrolled.data.log.access_result, 'DENIED');
     // No workshop uses the panic button's code as its reader.
-    assert.equal((await scan('073F2307', 'PANIC-01')).data.workshop.status, 'NO_WORKSHOP');
+    const noWorkshop = await scan('073F2307', 'PANIC-01');
+    assert.deepEqual([noWorkshop.data.access, noWorkshop.data.reason], ['DENIED', 'NO_WORKSHOP']);
     // Cooking (WS-04) with no session open today (the demo data opens one on weekdays: closed for the test).
     // Resident 22 gets a temporary card.
     await pool.query("INSERT INTO rfid_cards (uid, resident_id) VALUES ('TEST0022', 22) ON CONFLICT DO NOTHING");
@@ -133,8 +136,8 @@ describe('workshop attendance', () => {
     await pool.query("UPDATE workshop_sessions SET status = 'OPEN' WHERE id = ANY($1::INT[])", [reopen]);
     await pool.query("DELETE FROM access_logs WHERE uid = 'TEST0022'");
     await pool.query("DELETE FROM rfid_cards WHERE uid = 'TEST0022'");
-    assert.deepEqual([noSession.data.workshop.status, noSession.data.workshop.name], ['NO_SESSION', 'Cooking']);
-    // A denied scan has no workshop result.
+    assert.deepEqual([noSession.data.access, noSession.data.workshop.status, noSession.data.workshop.name], ['DENIED', 'NO_SESSION', 'Cooking']);
+    // An unknown card has no workshop result.
     assert.equal((await scan('FFFFFFFF', 'WS-02')).data.workshop, null);
   });
 

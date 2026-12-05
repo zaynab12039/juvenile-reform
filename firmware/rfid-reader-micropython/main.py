@@ -325,7 +325,7 @@ def read_uid():
 # 10. SEND RFID SCAN TO THE API
 # =====================================================
 
-# Second LCD line after a granted scan (16 characters max), from the API's workshop.status.
+# Second LCD line (16 characters max): workshop.status after a granted scan, or the reason of a denied one.
 WORKSHOP_MESSAGES = {
     "RECORDED": "Attendance OK",      # counted in today's open session
     "NO_SESSION": "No session open",  # open today's session in Workshops first
@@ -395,7 +395,7 @@ def send_scan(uid):
                     print("Reason:", reason)
                     lcd.putstr("ACCESS DENIED")
                     lcd.move_to(0, 1)
-                    lcd.putstr(str(reason)[:16])
+                    lcd.putstr(WORKSHOP_MESSAGES.get(reason, str(reason))[:16])
             else:
                 print("API reported an unsuccessful operation.")
                 lcd.clear()
