@@ -12,6 +12,7 @@
     "db:seed:base": "node db/seed-base.js",
     "db:seed:demo": "node db/seed-demo.js",
     "db:seed:medical": "node db/seed-medical.js",
+    "db:seed:rewards": "node db/seed-rewards.js",
     "db:setup": "npm run db:migrate && npm run db:seed:users && npm run db:seed:base && npm run db:seed:demo && npm run db:seed:medical",
     "device:key": "node db/device-key.js"
   },
