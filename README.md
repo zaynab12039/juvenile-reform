@@ -1,9 +1,9 @@
 # Renova · frontend (React)
 
 Staff web app for the juvenile reform center integration project.
-Stack: React 18 + Vite + React Router. Backend (Node.js + PostgreSQL + JWT) is a separate project.
+Stack: React 18 + Vite + React Router. Backend (Node.js + PostgreSQL + JWT) in `workshops-backend/`.
 
-All data in `mockData.js` files is **synthetic**. Never put real minors' information here.
+Every page reads its data from the API (PostgreSQL). Demo data is **synthetic** and comes from the seed scripts; never put real minors' information in the database.
 
 ## Run it
 
@@ -82,7 +82,7 @@ src/
     └── AuditLog/           audit trail viewer (FR-12)
 ```
 
-Each page folder holds its components, its own `.css` and its `mockData.js`.
+Each page folder holds its components and its own `.css`; data comes from the API (`src/api/`).
 
 ## Git workflow (one branch per student)
 
