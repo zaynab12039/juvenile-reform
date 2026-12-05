@@ -14,7 +14,10 @@ function requireDevice(...types) {
         try {
             const found = await pool.query('SELECT * FROM iot_devices WHERE api_key_hash = $1', [hashKey(key)]);
             const device = found.rows[0];
-            if (!device) return res.status(401).json({ message: 'Unknown device key.' });
+            if (!device) {
+                console.warn(`Rejected device key from ${req.ip} on ${req.method} ${req.originalUrl}`);
+                return res.status(401).json({ message: 'Unknown device key.' });
+            }
             if (types.length && !types.includes(device.device_type)) {
                 return res.status(403).json({ message: 'This device is not allowed here.' });
             }

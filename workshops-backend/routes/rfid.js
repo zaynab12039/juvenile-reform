@@ -5,6 +5,9 @@ const pool = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireDevice } = require('../middleware/device');
 
+// Readers print UIDs in different ways ("32 D0 FA 06", "32:d0:fa:06"); cards are stored as "32D0FA06".
+const normalizeUid = (uid) => uid.replace(/[\s:-]/g, '').toUpperCase();
+
 // Cards and access history: administrator, supervisor and supervision staff.
 const rfidStaff = [requireAuth, requireRole('ADMIN', 'SUPERVISOR', 'SUPERVISION')];
 
@@ -34,7 +37,7 @@ router.post('/cards', ...rfidStaff, async (req, res) => {
             `INSERT INTO rfid_cards (uid, resident_id)
              VALUES ($1, $2)
              RETURNING *`,
-            [uid.trim(), resident_id]
+            [normalizeUid(String(uid)), resident_id]
         );
 
         res.status(201).json({
@@ -175,7 +178,7 @@ router.post('/scan', scanAuth, async (req, res) => {
             });
         }
 
-        const cleanUID = uid.trim();
+        const cleanUID = normalizeUid(uid);
         const cleanReaderCode = reader_code.trim();
 
         // A reader can only report scans for itself.

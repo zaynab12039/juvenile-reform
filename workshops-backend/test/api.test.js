@@ -105,6 +105,13 @@ describe('RFID', () => {
     const wrongKey = await api.call('POST', '/rfid/scan', { headers: { 'X-Device-Key': 'wrong' }, body: { uid: '32D0FA06', reader_code: 'WS-02' } });
     assert.equal(wrongKey.status, 401);
   });
+
+  test('a UID printed with spaces or in lower case matches the stored card', async () => {
+    const res = await api.call('POST', '/rfid/scan', { token: tokens.admin, body: { uid: ' 32 d0 fa 06 ', reader_code: 'WS-02' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.access, 'GRANTED');
+    assert.equal(res.data.log.uid, '32D0FA06');
+  });
 });
 
 describe('workshop attendance', () => {
