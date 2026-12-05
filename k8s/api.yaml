@@ -1,0 +1,63 @@
+# Renova API. One replica on purpose: live alerts (Server-Sent Events) are kept in the process
+# memory, so a second pod would miss the alerts raised on the first one.
+# The database migrations run first, in an init container; they only add what is missing.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api                  # same name as in docker/nginx.conf (proxy_pass http://api:5000)
+  labels: { app: renova-api }
+spec:
+  selector: { app: renova-api }
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: { app: renova-api }
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate           # never two API pods at once (see above)
+  selector:
+    matchLabels: { app: renova-api }
+  template:
+    metadata:
+      labels: { app: renova-api }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000      # the "node" user of the image
+      initContainers:
+        - name: migrate
+          image: renova-api:latest
+          imagePullPolicy: IfNotPresent
+          command: ["node", "db/migrate.js"]
+          envFrom:
+            - configMapRef: { name: renova-config }
+            - secretRef: { name: renova-secrets }
+      containers:
+        - name: api
+          image: renova-api:latest
+          imagePullPolicy: IfNotPresent
+          command: ["node", "server.js"]
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - configMapRef: { name: renova-config }
+            - secretRef: { name: renova-secrets }
+          readinessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: 5000 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false

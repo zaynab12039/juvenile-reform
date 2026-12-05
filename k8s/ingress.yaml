@@ -1,0 +1,21 @@
+# Public entry. k3s ships the Traefik ingress controller; on AKS use ingressClassName: webapprouting.kubernetes.azure.com
+# or nginx. The RFID readers post to http://<host>/api/rfid/scan through the same entry.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: renova
+spec:
+  rules:
+    - host: renova.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port: { number: 80 }
+  # For HTTPS: add a certificate (for example with cert-manager), then set COOKIE_SECURE to "true".
+  # tls:
+  #   - hosts: [renova.example.tn]
+  #     secretName: renova-tls

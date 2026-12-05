@@ -76,3 +76,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t renova-api ./workshops-backend
       - run: docker build -t renova-web .
+      - name: Kubernetes manifests render
+        run: kubectl kustomize k8s > /dev/null

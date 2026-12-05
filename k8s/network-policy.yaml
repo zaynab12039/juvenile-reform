@@ -1,0 +1,32 @@
+# Only the API may talk to the database, and only the web pods (and the ingress) reach the API.
+# Enforced by clusters with a network plugin that supports policies (k3s, AKS with Azure/Calico).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-from-api-only
+spec:
+  podSelector:
+    matchLabels: { app: renova-db }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: renova-api }
+      ports:
+        - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-from-web-and-ingress
+spec:
+  podSelector:
+    matchLabels: { app: renova-api }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: renova-web }
+        - namespaceSelector: {}      # the ingress controller, and RFID readers going through it
+      ports:
+        - port: 5000

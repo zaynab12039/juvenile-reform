@@ -14,6 +14,7 @@ import Workshops from './pages/Workshops/Workshops.jsx';
 import Points from './pages/Points/Points.jsx';
 import Incidents from './pages/Incidents/Incidents.jsx';
 import SocialFollowUp from './pages/SocialFollowUp/SocialFollowUp.jsx';
+import Risk from './pages/Risk/Risk.jsx';
 import Medical from './pages/Medical/Medical.jsx';
 import Reports from './pages/Reports/Reports.jsx';
 import Admin from './pages/Admin/Admin.jsx';
@@ -32,6 +33,7 @@ const PAGES = {
   points: Points,
   incidents: Incidents,
   social: SocialFollowUp,
+  risk: Risk,
   medical: Medical,
   reports: Reports,
   admin: Admin,

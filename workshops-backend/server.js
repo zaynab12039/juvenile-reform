@@ -21,6 +21,7 @@ const staffRoutes = require('./routes/staff');
 const incidentRoutes = require('./routes/incidents');
 const educationRoutes = require('./routes/education');
 const socialRoutes = require('./routes/social');
+const riskRoutes = require('./routes/risk');
 const { requireAuth } = require('./middleware/auth');
 
 const app = express();
@@ -108,6 +109,9 @@ app.use('/api/education', educationRoutes);
 
 // Social follow-up: cases, rehabilitation plan and confidential notes
 app.use('/api/social', socialRoutes);
+
+// AI early warning: risk score per resident, reviewed by a person
+app.use('/api/risk', riskRoutes);
 
 // Points and rewards (rules, awards, deductions with approval, levels, catalogue).
 // Mounted last: any /api path not matched above needs a signed-in user.

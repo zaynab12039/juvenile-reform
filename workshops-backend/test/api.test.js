@@ -315,6 +315,51 @@ describe('social follow-up', () => {
   });
 });
 
+describe('AI early warning', () => {
+  test('scores every active resident with reasons, for allowed roles only', async () => {
+    const res = await api.call('GET', '/risk', { token: tokens.social });
+    assert.equal(res.status, 200);
+    assert.ok(res.data.residents.length > 0);
+    for (const r of res.data.residents) {
+      assert.ok(r.score >= 0 && r.score <= 100);
+      assert.ok(['LOW', 'WATCH', 'HIGH'].includes(r.level));
+      assert.ok(Array.isArray(r.reasons));
+    }
+    const scores = res.data.residents.map((r) => r.score);
+    assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+    assert.equal((await api.call('GET', '/risk', { token: tokens.trainer })).status, 403);
+    assert.equal((await api.call('GET', '/risk', { token: tokens.medical })).status, 403);
+  });
+
+  test('a review is stored with the score and logged; a bad decision is refused', async () => {
+    const { data } = await api.call('GET', '/risk', { token: tokens.supervisor });
+    const target = data.residents[0];
+    const bad = await api.call('POST', `/risk/${target.residentId}/review`, { token: tokens.supervisor, body: { decision: 'PUNISH' } });
+    assert.equal(bad.status, 400);
+    const ok = await api.call('POST', `/risk/${target.residentId}/review`, { token: tokens.supervisor, body: { decision: 'FOLLOW_UP', note: 'Meeting on Monday' } });
+    assert.equal(ok.status, 201);
+    assert.equal(ok.data.review.score, target.score);
+    const after = await api.call('GET', '/risk', { token: tokens.supervisor });
+    assert.equal(after.data.residents.find((r) => r.residentId === target.residentId).lastReview.decision, 'FOLLOW_UP');
+    const logged = await pool.query(`SELECT 1 FROM audit_logs WHERE action = 'RISK_REVIEWED' AND entity_id = $1`, [target.residentId]);
+    assert.equal(logged.rowCount, 1);
+  });
+
+  test('the model stays near the prior with little data and learns from a clear signal', () => {
+    const { train, PRIOR } = require('../routes/risk');
+    const zero = { pointsDrop: 0, deductions: 0, incidents: 0, infirmary: 0, absenceRate: 0 };
+    assert.deepEqual(train([]), PRIOR);
+    const samples = [];
+    for (let i = 0; i < 200; i += 1) {
+      samples.push({ x: { ...zero, incidents: 2 }, y: 1 });
+      samples.push({ x: zero, y: 0 });
+    }
+    const w = train(samples);
+    assert.ok(w.incidents > PRIOR.incidents);
+    for (const f of Object.keys(zero)) assert.ok(w[f] >= 0);
+  });
+});
+
 describe('PDF report', () => {
   test('generates a real PDF and returns the same bytes with their sha256', async () => {
     const created = await api.call('POST', '/reports/resident/9', {

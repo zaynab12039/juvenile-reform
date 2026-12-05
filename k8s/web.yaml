@@ -1,0 +1,43 @@
+# Web app (React built by Vite, served by nginx, which forwards /api to the "api" Service).
+# Stateless, so it runs on 2 replicas and scales with load (see hpa.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels: { app: renova-web }
+spec:
+  selector: { app: renova-web }
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: { app: renova-web }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: renova-web }
+  template:
+    metadata:
+      labels: { app: renova-web }
+    spec:
+      containers:
+        - name: web
+          image: renova-web:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: 80 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
