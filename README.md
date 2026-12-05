@@ -12,7 +12,9 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Calls to `/api/...` are forwarded to `http://localhost:3000` (see `vite.config.js`).
+Calls to `/api/...` are forwarded to the API on `http://localhost:5001` (see `vite.config.js`).
+Start the API first: `cd workshops-backend && npm install && npm run dev` (needs `workshops-backend/.env`,
+copied from `.env.example`). Port 5001, not 5000: macOS keeps 5000 for AirPlay Receiver.
 
 ### With Docker (whole platform: database, API, web app)
 

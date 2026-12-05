@@ -7,7 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:5000',
+      // The API (workshops-backend) listens on 5001: macOS keeps port 5000 for AirPlay.
+      '/api': 'http://localhost:5001',
     },
   },
 });

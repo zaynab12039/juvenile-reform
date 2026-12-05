@@ -114,7 +114,8 @@ app.use('/api/social', socialRoutes);
 app.use('/api', requireAuth, pointsRoutes);
 
 // Start server
-const PORT = process.env.PORT || 5000;
+// 5001, not 5000: macOS uses port 5000 for AirPlay Receiver. vite.config.js proxies /api here.
+const PORT = process.env.PORT || 5001;
 
 app.listen(PORT, () => {
     console.log(`Workshops backend running on port ${PORT}`);
