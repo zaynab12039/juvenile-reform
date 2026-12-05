@@ -26,3 +26,14 @@ the scan appears in **RFID Access** (cards and access history) within 5 seconds.
 | `401` / "Invalid Device Key" | Key missing or made on another PC: run `npm run device:key -- WS-02` on the API's PC. |
 | `403` / "Device Forbidden" | `READER_CODE` is not the reader the key belongs to. |
 | `DENIED` + `UNKNOWN_CARD` | Card not registered: add it in RFID Access > Register a new RFID card. |
+
+## After ACCESS GRANTED (second LCD line)
+A granted scan is always saved in RFID Access. It counts as **attendance in Workshops** only for a
+resident enrolled in the workshop that uses this reader, while today's session of it is open.
+
+| LCD | `workshop.status` | What to do |
+|---|---|---|
+| Attendance OK | `RECORDED` | Nothing: the resident is present in today's session (Workshops page). |
+| No session open | `NO_SESSION` | Workshops > the reader's workshop > **Open today's session**, then scan again (earlier scans of today are picked up too). |
+| Not enrolled | `NOT_ENROLLED` | The card's resident is in another workshop: use their workshop's reader, or enroll them in this one. |
+| No workshop | `NO_WORKSHOP` | No workshop uses this reader: set it in Workshops > Edit workshop > RFID reader. |

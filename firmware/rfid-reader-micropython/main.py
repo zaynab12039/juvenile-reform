@@ -315,6 +315,15 @@ def read_uid():
 # 10. SEND RFID SCAN TO THE API
 # =====================================================
 
+# Second LCD line after a granted scan (16 characters max), from the API's workshop.status.
+WORKSHOP_MESSAGES = {
+    "RECORDED": "Attendance OK",      # counted in today's open session
+    "NO_SESSION": "No session open",  # open today's session in Workshops first
+    "NOT_ENROLLED": "Not enrolled",   # resident not enrolled in this reader's workshop
+    "NO_WORKSHOP": "No workshop",     # no workshop uses this reader
+}
+
+
 def post_scan(payload):
     # The PC's Wi-Fi can be slow to answer (power saving): try 3 times before giving up.
     for attempt in range(3):
@@ -363,10 +372,14 @@ def send_scan(uid):
                 lcd.clear()
 
                 if access == "GRANTED":
+                    # Does the scan count as attendance in this reader's workshop?
+                    workshop = result.get("workshop") or {}
+                    status = workshop.get("status")
                     print("ACCESS GRANTED!")
+                    print("Workshop:", workshop.get("name"), "->", status)
                     lcd.putstr("ACCESS GRANTED")
                     lcd.move_to(0, 1)
-                    lcd.putstr("Welcome!")
+                    lcd.putstr(WORKSHOP_MESSAGES.get(status, "Welcome!"))
                 else:
                     print("ACCESS DENIED!")
                     print("Reason:", reason)

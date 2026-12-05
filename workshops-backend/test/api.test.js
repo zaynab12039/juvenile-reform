@@ -115,6 +115,29 @@ describe('RFID', () => {
 });
 
 describe('workshop attendance', () => {
+  test('a granted scan says why it does not count for the reader\'s workshop', async () => {
+    const scan = (uid, reader) => api.call('POST', '/rfid/scan', { token: tokens.admin, body: { uid, reader_code: reader } });
+    // Card 073F2307 is resident 14, enrolled in Electrical basics (WS-03), not Carpentry (WS-02).
+    const notEnrolled = await scan('073F2307', 'WS-02');
+    assert.deepEqual([notEnrolled.data.access, notEnrolled.data.workshop.status], ['GRANTED', 'NOT_ENROLLED']);
+    // No workshop uses the panic button's code as its reader.
+    assert.equal((await scan('073F2307', 'PANIC-01')).data.workshop.status, 'NO_WORKSHOP');
+    // Cooking (WS-04) with no session open today (the demo data opens one on weekdays: closed for the test).
+    // Resident 22 gets a temporary card.
+    await pool.query("INSERT INTO rfid_cards (uid, resident_id) VALUES ('TEST0022', 22) ON CONFLICT DO NOTHING");
+    const reopen = (await pool.query(`
+      UPDATE workshop_sessions s SET status = 'CLOSED' FROM workshops w
+      WHERE w.id = s.workshop_id AND w.reader_code = 'WS-04' AND s.session_date = CURRENT_DATE AND s.status = 'OPEN'
+      RETURNING s.id`)).rows.map((r) => r.id);
+    const noSession = await scan('TEST0022', 'WS-04');
+    await pool.query("UPDATE workshop_sessions SET status = 'OPEN' WHERE id = ANY($1::INT[])", [reopen]);
+    await pool.query("DELETE FROM access_logs WHERE uid = 'TEST0022'");
+    await pool.query("DELETE FROM rfid_cards WHERE uid = 'TEST0022'");
+    assert.deepEqual([noSession.data.workshop.status, noSession.data.workshop.name], ['NO_SESSION', 'Cooking']);
+    // A denied scan has no workshop result.
+    assert.equal((await scan('FFFFFFFF', 'WS-02')).data.workshop, null);
+  });
+
   test('first badge scan is the entry, a later one the exit; closing sets the exit of those still inside', async () => {
     const workshops = await api.call('GET', '/workshops', { token: tokens.trainer });
     const carpentry = workshops.data.find((w) => w.reader === 'WS-02');
@@ -128,7 +151,10 @@ describe('workshop attendance', () => {
       .data.rows.find((r) => r.residentId === id);
 
     // Resident 9 has card 32D0FA06 (seed-base.js); resident 40 is ticked by hand.
-    await api.call('POST', '/rfid/scan', { token: tokens.trainer, body: { uid: '32D0FA06', reader_code: 'WS-02' } });
+    const scan = await api.call('POST', '/rfid/scan', { token: tokens.trainer, body: { uid: '32D0FA06', reader_code: 'WS-02' } });
+    assert.deepEqual([scan.data.workshop.status, scan.data.workshop.name], ['RECORDED', 'Carpentry']);
+    const saved = await pool.query('SELECT method FROM attendance WHERE session_id = $1 AND resident_id = 9', [sessionId]);
+    assert.equal(saved.rows[0]?.method, 'RFID', 'recorded by the scan itself, before any page refresh');
     let row = await rowOf(9);
     assert.deepEqual([row.present, row.method, row.exitTime], [true, 'RFID', null]);
 

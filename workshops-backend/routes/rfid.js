@@ -4,6 +4,30 @@ const router = express.Router();
 const pool = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { requireDevice } = require('../middleware/device');
+const { syncScans } = require('./workshopActivity');
+
+// After a GRANTED scan: does it count as attendance in the reader's workshop, and if not, why?
+// status: RECORDED | NO_WORKSHOP (reader not assigned) | NOT_ENROLLED | NO_SESSION (none open today)
+async function recordWorkshopScan(readerCode, residentId) {
+    const found = await pool.query(`
+        SELECT w.id, w.name,
+               EXISTS (SELECT 1 FROM workshop_enrollments e
+                       WHERE e.workshop_id = w.id AND e.resident_id = $2) AS enrolled,
+               (SELECT s.id FROM workshop_sessions s
+                WHERE s.workshop_id = w.id AND s.session_date = CURRENT_DATE AND s.status = 'OPEN'
+                ORDER BY s.id DESC LIMIT 1) AS session_id
+        FROM workshops w
+        WHERE w.reader_code = $1
+        ORDER BY w.id LIMIT 1`, [readerCode, residentId]);
+    const workshop = found.rows[0];
+
+    if (!workshop) return { status: 'NO_WORKSHOP', name: null };
+    if (!workshop.enrolled) return { status: 'NOT_ENROLLED', name: workshop.name };
+    if (!workshop.session_id) return { status: 'NO_SESSION', name: workshop.name };
+
+    await syncScans(workshop.session_id);
+    return { status: 'RECORDED', name: workshop.name, sessionId: workshop.session_id };
+}
 
 // Readers print UIDs in different ways ("32 D0 FA 06", "32:d0:fa:06"); cards are stored as "32D0FA06".
 const normalizeUid = (uid) => uid.replace(/[\s:-]/g, '').toUpperCase();
@@ -257,10 +281,15 @@ router.post('/scan', scanAuth, async (req, res) => {
             ]
         );
 
+        const workshop = accessResult === 'GRANTED'
+            ? await recordWorkshopScan(cleanReaderCode, card.resident_id)
+            : null;
+
         res.json({
             success: true,
             access: accessResult,
             reason: reason,
+            workshop,
             log: logResult.rows[0]
         });
 

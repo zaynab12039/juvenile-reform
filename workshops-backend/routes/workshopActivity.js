@@ -428,3 +428,4 @@ router.post('/skills/:id/validations', ...staff, handle(async (req, res) => {
 }));
 
 module.exports = router;
+module.exports.syncScans = syncScans;
